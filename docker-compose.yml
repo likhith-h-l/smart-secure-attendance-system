@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - SECRET_KEY=your-secret-key-here
+      - FLASK_DEBUG=false
+      - ALLOWED_ORIGINS=*
+    volumes:
+      - ./backend/database:/app/backend/database
+      - ./backend/uploads:/app/backend/uploads

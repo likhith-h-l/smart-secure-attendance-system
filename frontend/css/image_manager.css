@@ -1,0 +1,375 @@
+/* ═══════════════════════════════════════════════════════════════════
+   Teacher Timetable — Card & Fullscreen Modal Styles
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── Timetable Card ──────────────────────────────────────────────── */
+.img-mgr-card {
+    padding: 24px;
+    background: #FFFFFF;
+    border: 1px solid #D1D5DB;
+    border-radius: 12px;
+    margin-bottom: 24px;
+}
+
+.img-mgr-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.img-mgr-card-header h4 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #111827;
+}
+
+/* ── Upload Placeholder ──────────────────────────────────────────── */
+.img-mgr-upload-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+    border: 2px dashed #D1D5DB;
+    border-radius: 12px;
+    background: #F9FAFB;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.img-mgr-upload-placeholder:hover {
+    border-color: #6C47FF;
+    background: #F5F3FF;
+}
+
+.img-mgr-upload-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #EDE9FE, #DDD6FE);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+    transition: transform 0.2s ease;
+}
+
+.img-mgr-upload-placeholder:hover .img-mgr-upload-icon {
+    transform: scale(1.08);
+}
+
+.img-mgr-upload-icon svg {
+    width: 24px;
+    height: 24px;
+    color: #6C47FF;
+}
+
+.img-mgr-upload-text {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 4px;
+}
+
+.img-mgr-upload-hint {
+    font-size: 0.8rem;
+    color: #9CA3AF;
+    margin-bottom: 16px;
+}
+
+.img-mgr-upload-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 24px;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #6C47FF, #7C3AED);
+    color: #FFFFFF;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px rgba(108, 71, 255, 0.25);
+}
+
+.img-mgr-upload-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(108, 71, 255, 0.35);
+}
+
+.img-mgr-upload-btn:active {
+    transform: translateY(0);
+}
+
+.img-mgr-upload-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* ── Image Preview ───────────────────────────────────────────────── */
+.img-mgr-preview-container {
+    position: relative;
+    width: 100%;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #E5E7EB;
+    background: #F9FAFB;
+}
+
+.img-mgr-preview-image {
+    width: 100%;
+    max-height: 420px;
+    object-fit: contain;
+    display: block;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+    background: #F3F4F6;
+}
+
+.img-mgr-preview-image:hover {
+    opacity: 0.92;
+}
+
+/* ── Action Buttons Row ──────────────────────────────────────────── */
+.img-mgr-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+}
+
+.img-mgr-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border: 1px solid #D1D5DB;
+    border-radius: 8px;
+    background: #FFFFFF;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.img-mgr-action-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+.img-mgr-action-btn.replace {
+    color: #6C47FF;
+    border-color: #C4B5FD;
+}
+
+.img-mgr-action-btn.replace:hover {
+    background: #F5F3FF;
+    border-color: #6C47FF;
+}
+
+.img-mgr-action-btn.delete {
+    color: #EF4444;
+    border-color: #FCA5A5;
+}
+
+.img-mgr-action-btn.delete:hover {
+    background: #FEF2F2;
+    border-color: #EF4444;
+}
+
+.img-mgr-action-btn.fullscreen {
+    color: #0EA5E9;
+    border-color: #7DD3FC;
+}
+
+.img-mgr-action-btn.fullscreen:hover {
+    background: #F0F9FF;
+    border-color: #0EA5E9;
+}
+
+/* ── Upload info text ────────────────────────────────────────────── */
+.img-mgr-upload-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 0.75rem;
+    color: #9CA3AF;
+}
+
+.img-mgr-upload-info svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+/* ── Loading State ───────────────────────────────────────────────── */
+.img-mgr-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px;
+    color: #9CA3AF;
+    font-size: 0.9rem;
+}
+
+.img-mgr-spinner {
+    width: 24px;
+    height: 24px;
+    border: 3px solid #E5E7EB;
+    border-top-color: #6C47FF;
+    border-radius: 50%;
+    animation: timetableSpin 0.8s linear infinite;
+    margin-right: 10px;
+}
+
+@keyframes timetableSpin {
+    to { transform: rotate(360deg); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Fullscreen Modal
+   ═══════════════════════════════════════════════════════════════════ */
+.img-mgr-fullscreen-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(0, 0, 0, 0.88);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.img-mgr-fullscreen-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.img-mgr-fullscreen-close {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(8px);
+    color: #FFFFFF;
+    font-size: 1.4rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    z-index: 10001;
+}
+
+.img-mgr-fullscreen-close:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: scale(1.1);
+}
+
+.img-mgr-fullscreen-image-wrapper {
+    overflow: hidden;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+}
+
+.img-mgr-fullscreen-image-wrapper:active {
+    cursor: grabbing;
+}
+
+.img-mgr-fullscreen-image {
+    max-width: 95vw;
+    max-height: 92vh;
+    object-fit: contain;
+    transition: transform 0.15s ease;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+/* ── Zoom Controls ───────────────────────────────────────────────── */
+.img-mgr-zoom-controls {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    z-index: 10001;
+}
+
+.img-mgr-zoom-btn {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.15);
+    color: #FFFFFF;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+}
+
+.img-mgr-zoom-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.img-mgr-zoom-level {
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.8rem;
+    font-weight: 600;
+    min-width: 48px;
+    text-align: center;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Responsive
+   ═══════════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+    .img-mgr-card {
+        padding: 16px;
+    }
+
+    .img-mgr-upload-placeholder {
+        padding: 32px 16px;
+    }
+
+    .img-mgr-actions {
+        flex-direction: column;
+    }
+
+    .img-mgr-action-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .img-mgr-preview-image {
+        max-height: 280px;
+    }
+
+    .img-mgr-zoom-controls {
+        bottom: 16px;
+    }
+}

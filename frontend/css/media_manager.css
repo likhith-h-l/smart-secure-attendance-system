@@ -1,0 +1,270 @@
+/* media_manager.css - Unified styling for Timetable and Academic Calendar */
+
+/* Media Card Container */
+.media-manager-card {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100%;
+}
+
+.media-manager-card .card-content {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background: #F9FAFB;
+    border-radius: 8px;
+    border: 1px dashed #D1D5DB;
+    min-height: 200px;
+    position: relative;
+    overflow: hidden;
+}
+
+.media-manager-card.has-media .card-content {
+    background: #FFFFFF;
+    border: none;
+    padding: 0;
+    overflow: visible;
+}
+
+/* Upload State */
+.media-manager-upload-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+}
+
+.media-manager-upload-state i {
+    font-size: 2.5rem;
+    color: #9CA3AF;
+}
+
+.media-manager-upload-state p {
+    color: #4B5563;
+    font-size: 0.9rem;
+    margin: 0;
+}
+
+.btn-upload {
+    background: #6366F1;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: none;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-upload:hover {
+    background: #4F46E5;
+}
+
+/* View State */
+.media-manager-view-state {
+    width: 100%;
+    height: auto;
+    position: relative;
+    display: none;
+}
+
+.media-manager-card.has-media .media-manager-view-state {
+    display: block;
+}
+
+.media-image-preview {
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+    display: block;
+    object-fit: contain;
+    object-position: center;
+    background: #fff;
+    border-radius: inherit;
+}
+
+.media-actions-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(transparent, rgba(0,0,0,0.7));
+    padding: 20px 16px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.media-manager-card.has-media:hover .media-actions-overlay {
+    opacity: 1;
+}
+
+.media-actions-left, .media-actions-right {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-media-action {
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-media-action:hover {
+    background: rgba(255, 255, 255, 0.4);
+}
+
+.btn-media-action.delete:hover {
+    background: rgba(239, 68, 68, 0.8);
+    border-color: #EF4444;
+}
+
+/* Loading State */
+.media-manager-loading {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.8);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+    display: none;
+}
+
+.media-manager-loading.active {
+    display: flex;
+}
+
+.spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid #6366F1;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 12px;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Fullscreen Modal */
+.unified-fullscreen-modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(0, 0, 0, 0.95);
+    z-index: 9999;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+.unified-fullscreen-modal.active {
+    display: flex;
+}
+
+.modal-toolbar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 16px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(rgba(0,0,0,0.8), transparent);
+    z-index: 10000;
+}
+
+.modal-title {
+    color: white;
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin: 0;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+
+.modal-controls {
+    display: flex;
+    gap: 12px;
+}
+
+.btn-modal-control {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    font-size: 1.1rem;
+    transition: all 0.2s;
+    backdrop-filter: blur(4px);
+}
+
+.btn-modal-control:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: scale(1.05);
+}
+
+.btn-modal-control.close {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(239, 68, 68, 0.5);
+}
+
+.btn-modal-control.close:hover {
+    background: rgba(239, 68, 68, 0.8);
+}
+
+.modal-image-container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: grab;
+}
+
+.modal-image-container:active {
+    cursor: grabbing;
+}
+
+.modal-image {
+    max-width: 90vw;
+    max-height: 90vh;
+    object-fit: contain;
+    transition: transform 0.2s ease-out;
+    transform-origin: center center;
+}
