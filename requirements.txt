@@ -9,3 +9,6 @@ flask-login
 openpyxl==3.1.2
 pymysql
 cryptography
+psycopg2-binary
+pytest
+

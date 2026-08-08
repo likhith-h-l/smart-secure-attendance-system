@@ -19,17 +19,17 @@ def run_all():
         print("=======================================================")
 
 
+from sqlalchemy.pool import StaticPool
+
 @pytest.fixture
 def client():
-    test_db_path = os.path.abspath(os.path.join(os.path.dirname(__file__), 'test_teacher_alloc.db'))
-    if os.path.exists(test_db_path):
-        try:
-            os.remove(test_db_path)
-        except Exception:
-            pass
     app = create_app({
         'TESTING': True,
-        'SQLALCHEMY_DATABASE_URI': f'sqlite:///{test_db_path}'
+        'SQLALCHEMY_DATABASE_URI': 'sqlite://',
+        'SQLALCHEMY_ENGINE_OPTIONS': {
+            'poolclass': StaticPool,
+            'connect_args': {'check_same_thread': False}
+        }
     })
     with app.app_context():
         db.create_all()
@@ -37,11 +37,6 @@ def client():
         yield app.test_client()
         db.session.remove()
         db.drop_all()
-    if os.path.exists(test_db_path):
-        try:
-            os.remove(test_db_path)
-        except Exception:
-            pass
 
 
 def test_teacher_allocations_end_to_end(client):

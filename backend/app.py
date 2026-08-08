@@ -221,11 +221,15 @@ def create_app(config_override=None):
     def server_error(e):
         return jsonify({'error': 'Internal server error'}), 500
 
+    # ── Validate Production Configuration ─────────────────────────
+    Config.validate_production_config()
+
     # ── Database Setup ────────────────────────────────────────────
     with app.app_context():
         _migrate_db()
         db.create_all()
-        if not app.config.get('TESTING'):
+        # Seed demo data ONLY in local development, never in production or testing
+        if app.config.get('ENV') == 'development' and not app.config.get('TESTING'):
             seed_demo_data()
 
     return app
@@ -422,6 +426,16 @@ def _migrate_db():
                 if 'updated_at' not in cols:
                     conn.execute(text("ALTER TABLE teacher_calendars ADD COLUMN updated_at DATETIME DEFAULT CURRENT_TIMESTAMP"))
                 conn.commit()
+
+            # ── password_otps table migration ──
+            result = conn.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name='password_otps'"))
+            if result.fetchone():
+                result = conn.execute(text('PRAGMA table_info(password_otps)'))
+                cols = [row[1] for row in result]
+                if 'failed_attempts' not in cols:
+                    conn.execute(text("ALTER TABLE password_otps ADD COLUMN failed_attempts INTEGER DEFAULT 0"))
+                    conn.commit()
+                    print('[OK] Migrated: added failed_attempts column to password_otps')
 
 
 
@@ -658,7 +672,7 @@ def _seed_academic_structure():
         {
             'label': '1st Sem CSE(ICB)',
             'prefix': '1S',
-            'usn_prefix': '1AB25CS',
+            'usn_prefix': '4al25ic',
             'start_usn': 1,
             'subjects': [
                 ('Physics',             'Theory'),
@@ -670,7 +684,7 @@ def _seed_academic_structure():
         {
             'label': '2nd Sem CSE(ICB)',
             'prefix': '2S',
-            'usn_prefix': '1AB24CS',
+            'usn_prefix': '4al24ic',
             'start_usn': 1,
             'subjects': [
                 ('Chemistry',           'Theory'),
@@ -682,7 +696,7 @@ def _seed_academic_structure():
         {
             'label': '3rd Sem CSE(ICB)',
             'prefix': '3S',
-            'usn_prefix': '1AB23CS',
+            'usn_prefix': '4al23ic',
             'start_usn': 1,
             'subjects': [
                 ('Analog Circuits',     'Theory'),
@@ -694,7 +708,7 @@ def _seed_academic_structure():
         {
             'label': '4th Sem CSE(ICB)',
             'prefix': '4S',
-            'usn_prefix': '1AB22CS',
+            'usn_prefix': '4al22ic',
             'start_usn': 1,
             'subjects': [
                 ('DBMS',              'Theory'),
@@ -706,7 +720,7 @@ def _seed_academic_structure():
         {
             'label': '5th Sem CSE(ICB)',
             'prefix': '5S',
-            'usn_prefix': '1AB21CS',
+            'usn_prefix': '4al21ic',
             'start_usn': 1,
             'subjects': [
                 ('Computer Networks', 'Theory'),
@@ -718,7 +732,7 @@ def _seed_academic_structure():
         {
             'label': '6th Sem CSE(ICB)',
             'prefix': '6S',
-            'usn_prefix': '1AB20CS',
+            'usn_prefix': '4al20ic',
             'start_usn': 1,
             'subjects': [
                 ('Cloud Computing',      'Theory'),
@@ -730,7 +744,7 @@ def _seed_academic_structure():
         {
             'label': '7th Sem CSE(ICB)',
             'prefix': '7S',
-            'usn_prefix': '1AB19CS',
+            'usn_prefix': '4al19ic',
             'start_usn': 1,
             'subjects': [
                 ('Cyber Security',      'Theory'),
@@ -742,7 +756,7 @@ def _seed_academic_structure():
         {
             'label': '8th Sem CSE(ICB)',
             'prefix': '8S',
-            'usn_prefix': '1AB18CS',
+            'usn_prefix': '4al18ic',
             'start_usn': 1,
             'subjects': [
                 ('DevOps',              'Theory'),
@@ -776,6 +790,9 @@ def _seed_academic_structure():
 
         # ── Students for this semester ───────────────────────────────
         existing_usns = {s.usn for s in Student.query.all()}
+        existing_emails = {u.email for u in User.query.all()}
+        from werkzeug.security import generate_password_hash
+        default_student_hash = generate_password_hash('student123')
         usn_counter = sem['start_usn']
 
         student_names = []
@@ -806,12 +823,12 @@ def _seed_academic_structure():
             # Ensure unique email across the DB
             suffix = 0
             base_email = email
-            while User.query.filter_by(email=email).first():
+            while email in existing_emails:
                 suffix += 1
                 email = base_email.replace('@', f'{suffix}@')
+            existing_emails.add(email)
 
-            u = User(name=student_name, email=email, role='student', must_change_password=False)
-            u.set_password('student123')
+            u = User(name=student_name, email=email, role='student', must_change_password=False, password_hash=default_student_hash)
             db.session.add(u)
             db.session.flush()
 

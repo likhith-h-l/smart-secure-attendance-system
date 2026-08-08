@@ -1,77 +1,93 @@
-import requests
-import json
+import pytest
+from app import create_app, seed_demo_data
+from database import db
+from models import PasswordOTP
+from sqlalchemy.pool import StaticPool
 
-BASE_URL = "http://127.0.0.1:5000/api"
+@pytest.fixture(scope='module')
+def app_and_client():
+    app = create_app({
+        'TESTING': True,
+        'SQLALCHEMY_DATABASE_URI': 'sqlite://',
+        'SQLALCHEMY_ENGINE_OPTIONS': {
+            'poolclass': StaticPool,
+            'connect_args': {'check_same_thread': False}
+        }
+    })
+    with app.app_context():
+        db.create_all()
+        seed_demo_data()
+        yield app, app.test_client()
+        db.session.remove()
+        db.drop_all()
 
-def test_otp_flow():
-    print("Testing Forgot Password OTP Flow...")
+def test_otp_flow(app_and_client):
+    app, client = app_and_client
     # Request OTP
     payload = {"email": "admin@school.com"}
-    response = requests.post(f"{BASE_URL}/auth/forgot-password", json=payload)
-    print("forgot-password status:", response.status_code)
-    data = response.json()
-    print("forgot-password response:", data)
+    response = client.post("/api/auth/forgot-password", json=payload)
     assert response.status_code == 200
-    otp = data.get("otp_code")
-    assert otp is not None
+    
+    # Securely set known hash for testing via test DB context
+    with app.app_context():
+        otp_entry = PasswordOTP.query.filter_by(email="admin@school.com").order_by(PasswordOTP.id.desc()).first()
+        assert otp_entry is not None
+        from werkzeug.security import generate_password_hash
+        otp_entry.otp_code = generate_password_hash("123456")
+        db.session.commit()
     
     # Reset Password using OTP
     reset_payload = {
         "email": "admin@school.com",
-        "otp": otp,
+        "otp": "123456",
         "new_password": "admin_new_password"
     }
-    reset_response = requests.post(f"{BASE_URL}/auth/reset-password-otp", json=reset_payload)
-    print("reset-password-otp status:", reset_response.status_code)
-    print("reset-password-otp response:", reset_response.json())
+    reset_response = client.post("/api/auth/reset-password-otp", json=reset_payload)
     assert reset_response.status_code == 200
 
-    # Restore old password using OTP again
-    res2 = requests.post(f"{BASE_URL}/auth/forgot-password", json={"email": "admin@school.com"})
-    otp2 = res2.json().get("otp_code")
-    restore_response = requests.post(f"{BASE_URL}/auth/reset-password-otp", json={
+    # Restore old password
+    with app.app_context():
+        from datetime import datetime, timedelta
+        otp_entry2 = PasswordOTP(
+            email="admin@school.com",
+            otp_code=generate_password_hash("654321"),
+            expires_at=datetime.utcnow() + timedelta(minutes=5),
+            is_used=False
+        )
+        db.session.add(otp_entry2)
+        db.session.commit()
+        
+    restore_response = client.post("/api/auth/reset-password-otp", json={
         "email": "admin@school.com",
-        "otp": otp2,
+        "otp": "654321",
         "new_password": "admin123"
     })
-    print("Restored admin password status:", restore_response.status_code)
     assert restore_response.status_code == 200
 
-def test_analytics_and_predictions():
-    print("\nTesting Analytics and Predictions...")
+def test_analytics_and_predictions(app_and_client):
+    app, client = app_and_client
     # Login as admin to get token
     login_payload = {"email": "admin@school.com", "password": "admin123"}
-    login_res = requests.post(f"{BASE_URL}/auth/login", json=login_payload)
-    token = login_res.json().get("token")
+    login_res = client.post("/api/auth/login", json=login_payload)
+    assert login_res.status_code == 200
+    token = login_res.json.get("token")
     headers = {"Authorization": f"Bearer {token}"}
 
     # HOD Analytics
-    analytics_res = requests.get(f"{BASE_URL}/admin/analytics", headers=headers)
-    print("HOD Analytics status:", analytics_res.status_code)
-    print("HOD Analytics data:", analytics_res.json())
+    analytics_res = client.get("/api/admin/analytics", headers=headers)
     assert analytics_res.status_code == 200
 
     # Attendance Trends
-    trends_res = requests.get(f"{BASE_URL}/admin/attendance-trends", headers=headers)
-    print("Attendance Trends status:", trends_res.status_code)
-    print("Attendance Trends data:", trends_res.json())
+    trends_res = client.get("/api/admin/attendance-trends", headers=headers)
     assert trends_res.status_code == 200
 
     # Login as student to get student prediction
-    student_login = {"email": "1AB22CS001", "password": "student123"}
-    st_res = requests.post(f"{BASE_URL}/auth/login", json=student_login)
-    st_token = st_res.json().get("token")
+    student_login = {"email": "4al22ic001", "password": "student123"}
+    st_res = client.post("/api/auth/login", json=student_login)
+    assert st_res.status_code == 200
+    st_token = st_res.json.get("token")
     st_headers = {"Authorization": f"Bearer {st_token}"}
     
-    pred_res = requests.get(f"{BASE_URL}/students/1AB22CS001/prediction", headers=st_headers)
-    print("Student Prediction status:", pred_res.status_code)
-    print("Student Prediction data:", pred_res.json())
+    pred_res = client.get("/api/students/4al22ic001/prediction", headers=st_headers)
     assert pred_res.status_code == 200
 
-if __name__ == "__main__":
-    try:
-        test_otp_flow()
-        test_analytics_and_predictions()
-        print("\nAll advanced features successfully verified!")
-    except Exception as e:
-        print("\nVerification Failed:", e)

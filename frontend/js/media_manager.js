@@ -233,7 +233,7 @@ class MediaManager {
         }
     }
 
-    // --- Fullscreen & Zoom Logic (Unified) ---
+    // --- Fullscreen & Zoom Logic (Unified Touch & Desktop) ---
     
     openFullscreen() {
         if (!this.imagePath) return;
@@ -248,13 +248,13 @@ class MediaManager {
                 <div class="modal-toolbar">
                     <h3 class="modal-title" id="unified-modal-title">Media View</h3>
                     <div class="modal-controls">
-                        <button class="btn-modal-control" id="modal-zoom-out" title="Zoom Out"><i class="fas fa-search-minus"></i></button>
-                        <button class="btn-modal-control" id="modal-zoom-reset" title="Reset Zoom"><i class="fas fa-compress"></i></button>
-                        <button class="btn-modal-control" id="modal-zoom-in" title="Zoom In"><i class="fas fa-search-plus"></i></button>
-                        <button class="btn-modal-control close" id="modal-close" title="Close"><i class="fas fa-times"></i></button>
+                        <button class="btn-modal-control" id="modal-zoom-out" title="Zoom Out" aria-label="Zoom Out"><i class="fas fa-search-minus"></i></button>
+                        <button class="btn-modal-control" id="modal-zoom-reset" title="Reset Zoom" aria-label="Reset Zoom"><i class="fas fa-compress"></i></button>
+                        <button class="btn-modal-control" id="modal-zoom-in" title="Zoom In" aria-label="Zoom In"><i class="fas fa-search-plus"></i></button>
+                        <button class="btn-modal-control close" id="modal-close" title="Close" aria-label="Close Viewer"><i class="fas fa-times"></i></button>
                     </div>
                 </div>
-                <div class="modal-image-container" id="modal-img-container">
+                <div class="modal-image-container" id="modal-img-container" style="touch-action: none;">
                     <img id="unified-modal-img" class="modal-image" src="" alt="Fullscreen Media">
                 </div>
             `;
@@ -262,17 +262,100 @@ class MediaManager {
             
             // Setup global modal events
             document.getElementById('modal-close').addEventListener('click', () => this.closeFullscreen());
-            document.getElementById('modal-zoom-in').addEventListener('click', () => this.zoom(0.25));
-            document.getElementById('modal-zoom-out').addEventListener('click', () => this.zoom(-0.25));
+            document.getElementById('modal-zoom-in').addEventListener('click', () => this.zoom(0.3));
+            document.getElementById('modal-zoom-out').addEventListener('click', () => this.zoom(-0.3));
             document.getElementById('modal-zoom-reset').addEventListener('click', () => this.resetZoom());
             
             const imgContainer = document.getElementById('modal-img-container');
+            const imgEl = document.getElementById('unified-modal-img');
+
+            // Mouse Events
             imgContainer.addEventListener('mousedown', (e) => this.startDrag(e));
             window.addEventListener('mousemove', (e) => this.drag(e));
             window.addEventListener('mouseup', () => this.endDrag());
-            
+
+            // Wheel zoom
+            imgContainer.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const delta = e.deltaY < 0 ? 0.2 : -0.2;
+                this.zoom(delta);
+            }, { passive: false });
+
+            // Touch Events (Single finger Pan & Two finger Pinch Zoom)
+            this.initialPinchDistance = null;
+            this.initialPinchScale = 1;
+            this.lastTapTime = 0;
+
+            imgContainer.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    // Check for double tap
+                    const now = Date.now();
+                    if (now - this.lastTapTime < 300) {
+                        e.preventDefault();
+                        if (this.currentScale > 1.2) {
+                            this.resetZoom();
+                        } else {
+                            this.currentScale = 2.5;
+                            this.applyTransform();
+                        }
+                        this.lastTapTime = 0;
+                        return;
+                    }
+                    this.lastTapTime = now;
+
+                    // Single finger drag
+                    if (this.currentScale > 1) {
+                        this.isDragging = true;
+                        this.startX = e.touches[0].clientX - this.translateX;
+                        this.startY = e.touches[0].clientY - this.translateY;
+                    }
+                } else if (e.touches.length === 2) {
+                    // Pinch to zoom start
+                    this.isDragging = false;
+                    const touch1 = e.touches[0];
+                    const touch2 = e.touches[1];
+                    this.initialPinchDistance = Math.hypot(touch2.clientX - touch1.clientX, touch2.clientY - touch1.clientY);
+                    this.initialPinchScale = this.currentScale;
+                }
+            }, { passive: false });
+
+            imgContainer.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 1 && this.isDragging) {
+                    e.preventDefault();
+                    this.translateX = e.touches[0].clientX - this.startX;
+                    this.translateY = e.touches[0].clientY - this.startY;
+                    this.applyTransform();
+                } else if (e.touches.length === 2 && this.initialPinchDistance) {
+                    e.preventDefault();
+                    const touch1 = e.touches[0];
+                    const touch2 = e.touches[1];
+                    const currentDist = Math.hypot(touch2.clientX - touch1.clientX, touch2.clientY - touch1.clientY);
+                    const scaleFactor = currentDist / this.initialPinchDistance;
+                    this.currentScale = Math.max(0.5, Math.min(this.initialPinchScale * scaleFactor, 5));
+                    this.applyTransform();
+                }
+            }, { passive: false });
+
+            const touchEndHandler = (e) => {
+                if (e.touches.length < 2) {
+                    this.initialPinchDistance = null;
+                }
+                if (e.touches.length === 0) {
+                    this.isDragging = false;
+                }
+            };
+            imgContainer.addEventListener('touchend', touchEndHandler);
+            imgContainer.addEventListener('touchcancel', touchEndHandler);
+
+            // Escape key listener
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    this.closeFullscreen();
+                }
+            });
+
             // Prevent default drag behavior on image
-            document.getElementById('unified-modal-img').addEventListener('dragstart', e => e.preventDefault());
+            imgEl.addEventListener('dragstart', e => e.preventDefault());
         }
 
         // Configure modal for current instance
@@ -295,7 +378,11 @@ class MediaManager {
     }
 
     zoom(delta) {
-        this.currentScale = Math.max(0.5, Math.min(this.currentScale + delta, 4));
+        this.currentScale = Math.max(0.5, Math.min(this.currentScale + delta, 5));
+        if (this.currentScale <= 1) {
+            this.translateX = 0;
+            this.translateY = 0;
+        }
         this.applyTransform();
     }
 
@@ -328,10 +415,11 @@ class MediaManager {
     applyTransform() {
         const img = document.getElementById('unified-modal-img');
         if (img) {
-            img.style.transform = `translate(${this.translateX}px, ${this.translateY}px) scale(${this.currentScale})`;
+            img.style.transform = `translate3d(${this.translateX}px, ${this.translateY}px, 0) scale(${this.currentScale})`;
         }
     }
 }
 
 // Ensure it is globally available
 window.MediaManager = MediaManager;
+

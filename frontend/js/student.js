@@ -781,6 +781,7 @@ async function openStudentModal(studentUsn = null) {
     const emailInput = document.getElementById('student-email-input');
     const mobileInput = document.getElementById('student-mobile-input');
     const parentMobileInput = document.getElementById('student-parent-mobile-input');
+    const parentEmailInput = document.getElementById('student-parent-email-input');
     const semesterInput = document.getElementById('student-semester-input');
 
     if (!modal) return;
@@ -791,6 +792,7 @@ async function openStudentModal(studentUsn = null) {
     emailInput.value = '';
     mobileInput.value = '';
     parentMobileInput.value = '';
+    parentEmailInput.value = '';
     semesterInput.value = '';
 
     if (studentUsn) {
@@ -804,6 +806,7 @@ async function openStudentModal(studentUsn = null) {
             emailInput.value = student.email || '';
             mobileInput.value = student.mobile_no || '';
             parentMobileInput.value = student.parent_mobile_no || '';
+            parentEmailInput.value = student.parent_email || '';
             semesterInput.value = student.semester || '';
         }
     } else {
@@ -824,6 +827,7 @@ async function saveStudent() {
     const email = document.getElementById('student-email-input').value.trim();
     const mobile_no = document.getElementById('student-mobile-input').value.trim();
     const parent_mobile_no = document.getElementById('student-parent-mobile-input').value.trim();
+    const parent_email = document.getElementById('student-parent-email-input').value.trim();
     const semester = document.getElementById('student-semester-input').value;
 
     const isEdit = document.getElementById('student-usn-input').disabled;
@@ -833,12 +837,23 @@ async function saveStudent() {
         return;
     }
 
+    if (parent_mobile_no && !/^[0-9]{10}$/.test(parent_mobile_no)) {
+        alert('Parent Mobile No. must be exactly 10 digits.');
+        return;
+    }
+
+    if (parent_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parent_email)) {
+        alert('Please enter a valid Parent Email Address.');
+        return;
+    }
+
     const payload = {
         usn: usn,
         name: name,
         email: email,
         mobile_no: mobile_no,
         parent_mobile_no: parent_mobile_no,
+        parent_email: parent_email,
         semester: semester
     };
 

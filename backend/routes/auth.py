@@ -252,7 +252,7 @@ def register():
             "email": "john@school.com",
             "password": "pass123",
             "role": "student",
-            "usn": "1AB22CS006"        // required if role=student
+            "usn": "4al22ic006"        // required if role=student
             "subject": "Mathematics"   // required if role=teacher
         }
 
@@ -400,9 +400,11 @@ def reset_password():
 # ═════════════════════════════════════════════════════════════════
 # OTP Password Reset Routes
 # ═════════════════════════════════════════════════════════════════
-import random
+import secrets
 from datetime import datetime, timedelta
+from werkzeug.security import generate_password_hash, check_password_hash
 from models import PasswordOTP
+from services.email_service import send_email
 
 @auth_bp.route('/forgot-password', methods=['POST'])
 def forgot_password():
@@ -411,33 +413,51 @@ def forgot_password():
         return jsonify({'error': 'Email is required'}), 400
     
     email = data.get('email').strip()
+    
+    # Generic success message to prevent account enumeration
+    generic_success_response = jsonify({
+        'message': 'If an account exists with this email, an OTP has been sent.'
+    }), 200
+
     user = User.query.filter_by(email=email).first()
     if not user:
-        return jsonify({'error': 'User with this email not found'}), 404
+        return generic_success_response
         
-    # Generate 6-digit OTP
-    otp_code = str(random.randint(100000, 999999))
-    expires_at = datetime.utcnow() + timedelta(minutes=10)
+    # Cooldown check: 1 minute
+    last_otp = PasswordOTP.query.filter_by(email=email).order_by(PasswordOTP.created_at.desc()).first()
+    if last_otp and last_otp.created_at > datetime.utcnow() - timedelta(minutes=1):
+        return jsonify({'error': 'Please wait 1 minute before requesting another OTP.'}), 429
+
+    # Generate 6-digit secure OTP and hash it
+    plaintext_otp = f"{secrets.randbelow(900000) + 100000}"
+    hashed_otp = generate_password_hash(plaintext_otp)
+    expires_at = datetime.utcnow() + timedelta(minutes=5)
     
-    # Save OTP to database
+    # Save hashed OTP to database
     otp_entry = PasswordOTP(
         email=email,
-        otp_code=otp_code,
+        otp_code=hashed_otp,
         expires_at=expires_at,
-        is_used=False
+        is_used=False,
+        failed_attempts=0
     )
     db.session.add(otp_entry)
     db.session.commit()
     
-    # Send email (mock to console for development, return in response for UI ease)
-    print(f"\n========================================")
-    print(f"OTP FOR PASSWORD RESET ({email}): {otp_code}")
-    print(f"========================================\n")
+    # Send email
+    subject = "Password Reset OTP - Smart Secure Attendance System"
+    body = f"""<p>Dear Student,</p>
+<p>Your One-Time Password (OTP) for resetting your password is:</p>
+<h2>{plaintext_otp}</h2>
+<p>This OTP is valid for 5 minutes.</p>
+<p>If you did not request a password reset, please ignore this email.</p>
+<p>Regards,<br>Smart Secure Attendance System<br>Alva's Institute of Engineering & Technology</p>"""
     
-    return jsonify({
-        'message': 'OTP sent to your email successfully',
-        'otp_code': otp_code
-    }), 200
+    success = send_email(email, subject, body)
+    if not success:
+        return jsonify({'error': 'Failed to send OTP email. Please try again later.'}), 500
+    
+    return generic_success_response
 
 
 @auth_bp.route('/reset-password-otp', methods=['POST'])
@@ -452,20 +472,43 @@ def reset_password_otp():
     
     otp_entry = PasswordOTP.query.filter_by(
         email=email,
-        otp_code=otp_code,
         is_used=False
-    ).filter(PasswordOTP.expires_at > datetime.utcnow()).order_by(PasswordOTP.created_at.desc()).first()
+    ).order_by(PasswordOTP.created_at.desc()).first()
     
     if not otp_entry:
-        return jsonify({'error': 'Invalid or expired OTP'}), 400
+        return jsonify({'error': 'No active OTP found. Please request a new one.'}), 400
+        
+    if otp_entry.expires_at < datetime.utcnow():
+        return jsonify({'error': 'OTP has expired. Please request a new one.'}), 400
+        
+    if otp_entry.failed_attempts >= 3:
+        otp_entry.is_used = True
+        db.session.commit()
+        return jsonify({'error': 'Maximum attempts exceeded. Please request a new OTP.'}), 400
+        
+    if not check_password_hash(otp_entry.otp_code, otp_code):
+        otp_entry.failed_attempts += 1
+        if otp_entry.failed_attempts >= 3:
+            otp_entry.is_used = True
+            db.session.commit()
+            return jsonify({'error': 'Maximum attempts exceeded. OTP invalidated.'}), 400
+        db.session.commit()
+        return jsonify({'error': f'Incorrect OTP. {3 - otp_entry.failed_attempts} attempts remaining.'}), 400
         
     user = User.query.filter_by(email=email).first()
     if not user:
         return jsonify({'error': 'User not found'}), 404
         
-    # Mark OTP as used
+    # Mark OTP as used and reset password
     otp_entry.is_used = True
+    otp_entry.failed_attempts = 0
     user.set_password(new_password)
+    
+    # Invalidate all other older OTPs for this email just in case
+    old_otps = PasswordOTP.query.filter_by(email=email, is_used=False).all()
+    for old in old_otps:
+        old.is_used = True
+        
     db.session.commit()
     
     return jsonify({'message': 'Password has been reset successfully'}), 200

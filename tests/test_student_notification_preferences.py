@@ -37,7 +37,7 @@ class TestStudentNotificationPreferences(unittest.TestCase):
         db.session.add_all([self.student_user, self.teacher_user])
         db.session.commit()
 
-        self.student = Student(usn="1AB20CS001", user_id=self.student_user.id, semester="5")
+        self.student = Student(usn="4al20ic001", user_id=self.student_user.id, semester="5")
         self.teacher = Teacher(user_id=self.teacher_user.id, subject="Data Structures")
         self.subject = Subject(name="Data Structures", subject_type="Theory", semester="5")
         db.session.add_all([self.student, self.teacher, self.subject])

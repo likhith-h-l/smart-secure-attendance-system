@@ -1,0 +1,103 @@
+/* ═══════════════════════════════════════════════════════════════
+   Design Tokens - Layout (Header, Sidebar, Main)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Main Container Layout */
+.app-container {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+}
+
+/* Sidebar Styling */
+.sidebar {
+  width: 260px;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  transition: width var(--anim-250) var(--anim-easing);
+  z-index: 10;
+  position: relative;
+}
+
+.sidebar .nav-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  padding: var(--spacing-16);
+}
+
+.sidebar .nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16); /* 16px icon to text spacing per UI standards */
+  padding: var(--spacing-12) var(--spacing-16);
+  border-radius: var(--radius-12);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  transition: all var(--anim-150) var(--anim-easing);
+}
+
+.sidebar .nav-item:hover {
+  background-color: rgba(109, 93, 246, 0.05); /* Primary tint */
+  color: var(--color-primary);
+  transform: translateX(4px);
+}
+
+.sidebar .nav-item.active {
+  background-color: rgba(109, 93, 246, 0.1);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+/* Main Content Area */
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+
+/* Global Header */
+.app-header {
+  height: 72px;
+  padding: 0 var(--spacing-32);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+/* Header Search */
+.header-search {
+  display: flex;
+  align-items: center;
+  background: var(--color-bg-main);
+  border-radius: var(--radius-12);
+  padding: 0 var(--spacing-16);
+  height: 48px; /* Target height per UI standards */
+  box-shadow: inset var(--shadow-sm);
+  width: 300px;
+}
+
+.header-search input {
+  background: transparent;
+  border: none;
+  outline: none;
+  width: 100%;
+  padding: var(--spacing-8);
+  font-size: 14px;
+}
+
+/* Container limits for specific content */
+.content-wrapper {
+  padding: var(--spacing-32);
+  max-width: var(--container-xl);
+  margin: 0 auto;
+  width: 100%;
+}

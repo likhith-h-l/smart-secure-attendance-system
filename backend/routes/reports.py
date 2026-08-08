@@ -167,11 +167,11 @@ def export_students():
         from routes.admin import create_import_template
         columns = ["USN", "Full Name", "Email Address", "Mobile Number", "Parent's Mobile Number", "Semester"]
         sample_data = [
-            ["1AB25CS001", "Aditya Kumar", "aditya@college.edu", "9876543210", "9876543211", "1st Sem CSE(ICB)"],
-            ["1AB25CS002", "Bhavya Rao", "bhavya@college.edu", "9876543212", "9876543213", "1st Sem CSE(ICB)"],
-            ["1AB25CS003", "Chaitra Hegde", "chaitra@college.edu", "9876543214", "9876543215", "1st Sem CSE(ICB)"],
-            ["1AB25CS004", "Darshan Gowda", "darshan@college.edu", "9876543216", "9876543217", "1st Sem CSE(ICB)"],
-            ["1AB25CS005", "Eshwar Naik", "eshwar@college.edu", "9876543218", "9876543219", "1st Sem CSE(ICB)"]
+            ["4al25ic001", "Aditya Kumar", "aditya@college.edu", "9876543210", "9876543211", "1st Sem CSE(ICB)"],
+            ["4al25ic002", "Bhavya Rao", "bhavya@college.edu", "9876543212", "9876543213", "1st Sem CSE(ICB)"],
+            ["4al25ic003", "Chaitra Hegde", "chaitra@college.edu", "9876543214", "9876543215", "1st Sem CSE(ICB)"],
+            ["4al25ic004", "Darshan Gowda", "darshan@college.edu", "9876543216", "9876543217", "1st Sem CSE(ICB)"],
+            ["4al25ic005", "Eshwar Naik", "eshwar@college.edu", "9876543218", "9876543219", "1st Sem CSE(ICB)"]
         ]
         instructions = [
             ("USN", "Required. University Seat Number. Must be unique, maximum 20 characters, and cannot contain spaces."),

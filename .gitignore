@@ -1,30 +1,67 @@
-# Python Virtual Environment
-.venv/
+# ── Environment Variables ─────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Python ────────────────────────────────────────────────────────
 __pycache__/
-*.pyc
+*.py[cod]
 *.pyo
 *.pyd
+.venv/
+venv/
+env/
 
-# Database and SQLite
+# ── Testing ───────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+test_uploads/
+
+# ── Database & SQLite ─────────────────────────────────────────────
 *.db
+*.sqlite
 *.sqlite3
+backend/database/*.db
+backend/database/*.sqlite
+backend/database/*.sqlite3
+backend/database/*.backup_*
 
-# Uploads and User Files
+# ── Uploaded Files (keep directory structure only) ────────────────
 backend/uploads/*
 !backend/uploads/.gitkeep
 
-# IDE Configs
+# ── IDE / Editor ──────────────────────────────────────────────────
 .vscode/
 .idea/
 *.code-workspace
+*.swp
+*.swo
+*~
 
-# Environment Variables
-.env
-
-# OS files
+# ── OS Files ──────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# Temp / helper scripts created during development
+# ── Logs ──────────────────────────────────────────────────────────
+*.log
+
+# ── Build / Distribution ─────────────────────────────────────────
+dist/
+build/
+*.egg-info/
+
+# ── Large Media Files ─────────────────────────────────────────────
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# ── Development helper scripts (not part of source) ──────────────
 check_data.py
 seed_allocations.py
+backend/fix_app.py
+
+# ── Archive (empty dev directory) ─────────────────────────────────
+archive/

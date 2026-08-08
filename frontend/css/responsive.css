@@ -1591,4 +1591,547 @@ label, .form-label, .check-label {
     20%  { background-color: rgba(250, 204, 21, 0.35) !important; }
     100% { background-color: transparent !important; }
 }
-}\n
+
+/* ==========================================================================
+   SMART SECURE ATTENDANCE SYSTEM - MASTER RESPONSIVE & ACCESSIBILITY SYSTEM
+   Breakpoints:
+   - Ultra-wide & Desktop: 1920px, 1600px, 1440px, 1366px, 1280px
+   - Large Tablet / Small Laptop: 1024px
+   - Tablet Portrait / Large Mobile: 768px
+   - Standard Mobile: 480px, 430px, 390px
+   - Compact Mobile: 360px & below
+   ========================================================================== */
+
+/* ── 0. GLOBAL BASE RESPONSIVE RULES ─────────────────────────────────────── */
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html, body {
+    max-width: 100vw;
+    overflow-x: hidden;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+img, video, canvas, svg {
+    max-width: 100%;
+    height: auto;
+}
+
+.dashboard-page, .main-content, .login-page, .container {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* ── 1. DESKTOP OPTIMIZATIONS (1281px - 1920px+) ───────────────────────── */
+@media (min-width: 1281px) {
+    .main-content {
+        margin-left: var(--sidebar-width, 260px);
+        width: calc(100% - var(--sidebar-width, 260px));
+        max-width: calc(100vw - var(--sidebar-width, 260px));
+    }
+    .admin-quick-stats-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 24px;
+    }
+    .student-summary-grid {
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 20px;
+    }
+    .charts-grid,
+    .overview-two-col,
+    .home-grid-2col {
+        grid-template-columns: 1fr 1fr !important;
+        gap: 24px;
+    }
+    .faculty-master-detail-container {
+        grid-template-columns: 360px 1fr !important;
+        gap: 24px;
+    }
+}
+
+/* ── 2. LAPTOP / SMALL DESKTOP (1025px - 1280px) ────────────────────────── */
+@media (max-width: 1280px) and (min-width: 1025px) {
+    .main-content {
+        margin-left: 240px;
+        width: calc(100% - 240px);
+        padding: 20px 24px;
+    }
+    .sidebar {
+        width: 240px;
+    }
+    .admin-quick-stats-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 16px;
+    }
+    .student-summary-grid {
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 14px;
+    }
+    .faculty-master-detail-container {
+        grid-template-columns: 320px 1fr !important;
+        gap: 20px;
+    }
+    .topbar {
+        padding: 12px 24px;
+    }
+}
+
+/* ── 3. TABLET LANDSCAPE & MEDIUM SCREENS (max-width: 1024px) ───────────── */
+@media (max-width: 1024px) {
+    .sidebar {
+        position: fixed !important;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 280px;
+        transform: translateX(-100%) !important;
+        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        z-index: 1000 !important;
+        box-shadow: none;
+    }
+    .sidebar.open {
+        transform: translateX(0) !important;
+        box-shadow: 0 0 40px rgba(0, 0, 0, 0.25) !important;
+    }
+    .sidebar-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        z-index: 999;
+        display: none;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    .sidebar-overlay.active {
+        display: block;
+        opacity: 1;
+    }
+    .main-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+        padding: 16px 20px;
+    }
+    .menu-toggle {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+        background: #F1F5F9;
+        border: 1px solid #CBD5E1;
+        border-radius: 8px;
+        cursor: pointer;
+        color: #1E293B;
+    }
+    .admin-quick-stats-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 16px;
+    }
+    .student-summary-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 16px;
+    }
+    .charts-grid,
+    .overview-two-col,
+    .home-grid-2col {
+        grid-template-columns: 1fr !important;
+        gap: 20px;
+    }
+    .faculty-master-detail-container {
+        grid-template-columns: 1fr !important;
+        gap: 20px;
+    }
+    .proof-modal-layout {
+        flex-direction: column !important;
+        height: auto !important;
+        max-height: 88vh !important;
+    }
+    .proof-modal-left {
+        flex: none !important;
+        height: 40vh !important;
+        border-right: none !important;
+        border-bottom: 1px solid #E2E8F0 !important;
+    }
+    .proof-modal-right {
+        flex: none !important;
+        min-width: 0 !important;
+        max-height: 48vh !important;
+        overflow-y: auto !important;
+    }
+    .topbar {
+        padding: 10px 16px;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+}
+
+/* ── 4. TABLET PORTRAIT / LARGE PHONES (max-width: 768px) ────────────────── */
+@media (max-width: 768px) {
+    .main-content {
+        padding: 12px 14px;
+    }
+    .topbar {
+        padding: 8px 12px;
+        min-height: 58px;
+    }
+    .page-title {
+        font-size: 1.1rem !important;
+        max-width: 220px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .topbar-date-card {
+        display: none !important;
+    }
+    .user-profile-capsule .user-details,
+    .user-info .user-details {
+        display: none !important;
+    }
+    .notif-bell-btn,
+    .header-logout-btn {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
+    }
+    .admin-quick-stats-grid,
+    .student-summary-grid {
+        grid-template-columns: 1fr !important;
+        gap: 14px;
+    }
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 12px;
+    }
+    .subject-cards {
+        grid-template-columns: 1fr !important;
+        gap: 14px;
+    }
+    .quick-actions-grid {
+        grid-template-columns: 1fr !important;
+        gap: 12px;
+    }
+    .content-section {
+        padding: 16px 14px;
+        border-radius: 12px;
+        margin-bottom: 16px;
+    }
+    .table-container {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        margin-bottom: 16px;
+        border-radius: 8px;
+    }
+    .data-table, table {
+        min-width: 540px !important;
+        font-size: 0.82rem;
+    }
+    .data-table th, .data-table td {
+        padding: 10px 12px;
+    }
+    .control-row,
+    .filter-inputs-row {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 12px;
+    }
+    .control-row .form-group,
+    .filter-inputs-row .form-group,
+    .control-row .btn {
+        width: 100% !important;
+        min-width: 100% !important;
+    }
+    .section-header {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 12px;
+    }
+    .bulk-actions {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .bulk-actions .btn {
+        flex: 1 1 calc(50% - 4px);
+    }
+    .modal-overlay > .modal-content,
+    #proof-modal > div,
+    #credentials-modal .modal-content {
+        width: 95vw !important;
+        max-width: 95vw !important;
+        max-height: 92vh !important;
+        padding: 18px 16px !important;
+    }
+    .notif-dropdown {
+        position: fixed !important;
+        top: auto !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100vw !important;
+        max-height: 75vh !important;
+        border-radius: 20px 20px 0 0 !important;
+        box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.25) !important;
+        z-index: 2500;
+        animation: slideUpSheet 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+    .login-wrap {
+        padding: 16px;
+        width: 100%;
+        max-width: 100%;
+    }
+    .login-card, .card {
+        padding: 24px 20px;
+        width: 100%;
+        max-width: 440px;
+        margin: 0 auto;
+    }
+    input[type="text"],
+    input[type="password"],
+    input[type="email"],
+    input[type="number"],
+    input[type="date"],
+    select,
+    textarea {
+        font-size: 16px !important; /* Prevents auto-zoom in iOS Safari */
+    }
+}
+
+/* ── 5. MOBILE (max-width: 480px) ────────────────────────────────────────── */
+@media (max-width: 480px) {
+    .main-content {
+        padding: 10px 10px;
+    }
+    .sidebar {
+        width: min(300px, 85vw);
+    }
+    .topbar {
+        padding: 8px 10px;
+        min-height: 52px;
+        gap: 8px;
+    }
+    .page-title {
+        font-size: 0.95rem !important;
+        max-width: 160px;
+    }
+    .topbar-right {
+        gap: 6px;
+    }
+    .stats-grid {
+        grid-template-columns: 1fr !important;
+        gap: 10px;
+    }
+    .stat-card,
+    .admin-quick-stat-card,
+    .student-summary-card,
+    .quick-stat-modern {
+        padding: 16px 14px !important;
+        min-height: auto !important;
+    }
+    .admin-quick-stat-value {
+        font-size: 34px !important;
+    }
+    .student-summary-value {
+        font-size: 32px !important;
+    }
+    .quick-stat-modern-number {
+        font-size: 28px !important;
+    }
+    .content-section {
+        padding: 14px 10px;
+    }
+    .student-attendance-item {
+        padding: 10px 12px;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 10px;
+    }
+    .student-attendance-item .toggle-group {
+        width: 100%;
+        justify-content: space-between;
+    }
+    .toggle-btn {
+        flex: 1;
+        min-height: 44px;
+        font-size: 0.8rem;
+    }
+    .semester-toggle-row {
+        gap: 4px !important;
+        overflow-x: auto;
+        padding-bottom: 4px;
+    }
+    .sem-toggle-btn {
+        padding: 8px 10px !important;
+        font-size: 0.72rem !important;
+        min-height: 44px !important;
+    }
+    .quick-actions-strip {
+        flex-direction: column;
+        gap: 8px;
+    }
+    .qa-btn {
+        width: 100%;
+        min-height: 48px;
+        flex-direction: row;
+        justify-content: flex-start;
+        padding: 10px 14px;
+        gap: 10px;
+    }
+    .login-card, .card {
+        padding: 20px 14px;
+        border-radius: 14px;
+    }
+    .login-header h1, .sys-line1 {
+        font-size: 1.3rem !important;
+    }
+    .role-tabs {
+        gap: 4px;
+        padding: 4px;
+    }
+    .role-tab {
+        padding: 10px 6px;
+        font-size: 0.78rem;
+        min-height: 44px;
+    }
+    .modal-overlay > .modal-content,
+    #proof-modal > div,
+    #credentials-modal .modal-content {
+        width: 98vw !important;
+        max-width: 98vw !important;
+        max-height: 94vh !important;
+        padding: 14px 10px !important;
+        border-radius: 12px !important;
+    }
+    .proof-modal-left {
+        height: 35vh !important;
+    }
+    .proof-modal-right {
+        padding: 12px !important;
+    }
+    .action-buttons {
+        flex-direction: column;
+        width: 100%;
+        gap: 8px;
+    }
+    .action-buttons .btn {
+        width: 100%;
+        min-height: 44px;
+    }
+    .modern-horizontal-filter {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+    }
+    .modern-filter-btn {
+        flex-shrink: 0;
+        min-height: 44px;
+        padding: 0 16px;
+    }
+}
+
+/* ── 6. COMPACT MOBILE (360px & below) ───────────────────────────────────── */
+@media (max-width: 360px) {
+    .topbar {
+        padding: 6px 8px;
+    }
+    .page-title {
+        font-size: 0.85rem !important;
+        max-width: 130px;
+    }
+    .menu-toggle {
+        min-width: 38px;
+        min-height: 38px;
+    }
+    .notif-bell-btn,
+    .header-logout-btn {
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+        min-height: 38px;
+    }
+    .btn, .btn-primary, .btn-outline, .signin-btn {
+        padding: 8px 12px;
+        font-size: 0.8rem;
+        min-height: 44px;
+    }
+    .stat-value {
+        font-size: 1.1rem;
+    }
+    .admin-quick-stat-value {
+        font-size: 28px !important;
+    }
+    .student-summary-value {
+        font-size: 26px !important;
+    }
+    .login-card, .card {
+        padding: 16px 10px;
+    }
+}
+
+/* ── 7. ACCESSIBLE TOUCH TARGETS & POINTER RULES ─────────────────────────── */
+@media (pointer: coarse) {
+    button, .btn, .nav-item, .toggle-btn, .sem-toggle-btn,
+    .notif-bell-btn, .header-logout-btn, .menu-toggle,
+    .role-tab, .quick-select-btn, .modern-filter-btn,
+    .faculty-filter-pill, .btn-media-action, .btn-modal-control {
+        min-height: 44px;
+        min-width: 44px;
+    }
+    .nav-item {
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+    input[type="checkbox"], input[type="radio"] {
+        min-width: 22px;
+        min-height: 22px;
+    }
+}
+
+/* ── 8. TOAST NOTIFICATIONS RESPONSIVENESS ───────────────────────────────── */
+#toast-container, .toast-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    max-width: min(420px, calc(100vw - 32px));
+    z-index: 11000;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.toast {
+    pointer-events: auto;
+    width: 100%;
+    word-break: break-word;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+}
+@media (max-width: 480px) {
+    #toast-container, .toast-container {
+        top: 12px;
+        right: 12px;
+        left: 12px;
+        max-width: calc(100vw - 24px);
+    }
+}
+
+/* ── 9. KEYFRAME ANIMATIONS ──────────────────────────────────────────────── */
+@keyframes slideUpSheet {
+    from {
+        transform: translateY(100%);
+    }
+    to {
+        transform: translateY(0);
+    }
+}

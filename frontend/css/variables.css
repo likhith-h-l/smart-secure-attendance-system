@@ -1,0 +1,71 @@
+/* ═══════════════════════════════════════════════════════════════
+   Design Tokens - Variables
+   ═══════════════════════════════════════════════════════════════ */
+
+:root, [data-theme="light"] {
+  /* Color Palette (Enterprise SaaS) */
+  --color-primary: #6D5DF6;
+  --color-secondary: #8B5CF6;
+  --color-success: #22C55E;
+  --color-warning: #F59E0B;
+  --color-danger: #EF4444;
+  --color-info: #3B82F6;
+
+  /* Backgrounds & Surfaces */
+  --color-bg-main: #F4F7FB;
+  --color-surface: rgba(255, 255, 255, 0.72);
+  --color-border: rgba(255, 255, 255, 0.35);
+
+  /* Text Colors */
+  --color-text-primary: #111827;
+  --color-text-secondary: #6B7280;
+  
+  /* Status Colors */
+  --color-present: var(--color-success);
+  --color-absent: var(--color-danger);
+  --color-late: var(--color-warning);
+  --color-holiday: var(--color-info);
+
+  /* Spacing Scale */
+  --spacing-4: 4px;
+  --spacing-8: 8px;
+  --spacing-12: 12px;
+  --spacing-16: 16px;
+  --spacing-20: 20px;
+  --spacing-24: 24px;
+  --spacing-32: 32px;
+  --spacing-40: 40px;
+  --spacing-48: 48px;
+
+  /* Radius Scale */
+  --radius-8: 8px;
+  --radius-12: 12px;
+  --radius-16: 16px;
+  --radius-20: 20px;
+  --radius-24: 24px;
+
+  /* Shadow Scale */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.06);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+
+  /* Animation Duration */
+  --anim-150: 150ms;
+  --anim-250: 250ms;
+  --anim-350: 350ms;
+  --anim-easing: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Container Widths */
+  --container-sm: 640px;
+  --container-md: 768px;
+  --container-lg: 1024px;
+  --container-xl: 1280px;
+
+  /* Typography */
+  --font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+[data-theme="dark"] {
+  /* To be implemented in the future */
+}

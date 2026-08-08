@@ -614,12 +614,13 @@ class AttendanceChangeRequest(db.Model):
 class PasswordOTP(db.Model):
     __tablename__ = 'password_otps'
 
-    id         = db.Column(db.Integer, primary_key=True)
-    email      = db.Column(db.String(120), nullable=False)
-    otp_code   = db.Column(db.String(10), nullable=False)
-    expires_at = db.Column(db.DateTime, nullable=False)
-    is_used    = db.Column(db.Boolean, default=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    id              = db.Column(db.Integer, primary_key=True)
+    email           = db.Column(db.String(120), nullable=False)
+    otp_code        = db.Column(db.String(255), nullable=False)
+    expires_at      = db.Column(db.DateTime, nullable=False)
+    is_used         = db.Column(db.Boolean, default=False)
+    failed_attempts = db.Column(db.Integer, default=0)
+    created_at      = db.Column(db.DateTime, default=datetime.utcnow)
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -1114,6 +1115,15 @@ def init_db(app):
                     conn.execute(text("ALTER TABLE users ADD COLUMN last_active_at DATETIME"))
                 if 'last_ip' not in user_cols:
                     conn.execute(text("ALTER TABLE users ADD COLUMN last_ip VARCHAR(60)"))
+
+                existing_tables = inspector.get_table_names()
+
+                # Password OTP migrations
+                if 'password_otps' in existing_tables:
+                    otp_cols = [c['name'] for c in inspector.get_columns('password_otps')]
+                    if 'failed_attempts' not in otp_cols:
+                        conn.execute(text("ALTER TABLE password_otps ADD COLUMN failed_attempts INTEGER DEFAULT 0"))
+                        print("[Migration] Added 'failed_attempts' to password_otps")
 
                 # ── Teacher Timetables migrations ──
                 existing_tables = inspector.get_table_names()

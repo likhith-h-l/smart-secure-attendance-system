@@ -454,7 +454,7 @@ function switchRole(role) {
         } else if (role === 'admin') {
             demoCreds.textContent = 'admin@school.com / admin123';
         } else {
-            demoCreds.textContent = '1AB22CS001 / student123';
+            demoCreds.textContent = '4al22ic001 / student123';
         }
     }
 }

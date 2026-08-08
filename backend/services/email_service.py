@@ -69,8 +69,11 @@ def send_email(to_emails, subject, body_html, attachment_bytes=None, attachment_
     cfg = _get_config()
 
     if not _is_configured():
-        print(f"[Email FALLBACK] Would send to {to_emails}: {subject}")
-        return False  # caller logs as 'skipped'
+        print(f"[Email SIMULATION] Notice: No SMTP server configured. Simulated sending to {to_emails}: {subject}")
+        env = os.environ.get('FLASK_ENV', os.environ.get('ENV', 'development')).lower()
+        if env != 'production':
+            return True
+        return False  # caller logs as 'skipped' / fails in production if unconfigured
 
     try:
         msg = MIMEMultipart('alternative')

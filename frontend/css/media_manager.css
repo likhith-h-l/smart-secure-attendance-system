@@ -118,15 +118,18 @@
     background: rgba(255, 255, 255, 0.2);
     color: white;
     border: 1px solid rgba(255, 255, 255, 0.4);
-    padding: 6px 12px;
-    border-radius: 4px;
+    padding: 8px 14px;
+    border-radius: 6px;
     font-size: 0.85rem;
     cursor: pointer;
     backdrop-filter: blur(4px);
     transition: all 0.2s;
-    display: flex;
+    display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
+    min-height: 40px;
+    touch-action: manipulation;
 }
 
 .btn-media-action:hover {
@@ -136,6 +139,21 @@
 .btn-media-action.delete:hover {
     background: rgba(239, 68, 68, 0.8);
     border-color: #EF4444;
+}
+
+/* Touch devices & Mobile: keep overlay actions accessible */
+@media (hover: none), (max-width: 768px) {
+    .media-actions-overlay {
+        opacity: 1 !important;
+        background: linear-gradient(transparent, rgba(15, 23, 42, 0.85));
+        padding: 12px 10px;
+    }
+    .btn-media-action {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 8px 12px;
+        font-size: 0.82rem;
+    }
 }
 
 /* Loading State */
@@ -186,6 +204,7 @@
     justify-content: center;
     align-items: center;
     overflow: hidden;
+    touch-action: none;
 }
 
 .unified-fullscreen-modal.active {
@@ -197,33 +216,42 @@
     top: 0;
     left: 0;
     right: 0;
-    padding: 16px 24px;
+    padding: 16px 20px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: linear-gradient(rgba(0,0,0,0.8), transparent);
+    background: linear-gradient(rgba(0,0,0,0.85), transparent);
     z-index: 10000;
+    gap: 12px;
 }
 
 .modal-title {
     color: white;
-    font-size: 1.25rem;
+    font-size: 1.15rem;
     font-weight: 600;
     margin: 0;
     text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    flex: 1;
 }
 
 .modal-controls {
     display: flex;
-    gap: 12px;
+    gap: 10px;
+    flex-shrink: 0;
 }
 
 .btn-modal-control {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.15);
     border: 1px solid rgba(255, 255, 255, 0.3);
     color: white;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     border-radius: 50%;
     display: flex;
     justify-content: center;
@@ -232,20 +260,23 @@
     font-size: 1.1rem;
     transition: all 0.2s;
     backdrop-filter: blur(4px);
+    touch-action: manipulation;
 }
 
-.btn-modal-control:hover {
-    background: rgba(255, 255, 255, 0.3);
+.btn-modal-control:hover,
+.btn-modal-control:focus {
+    background: rgba(255, 255, 255, 0.35);
     transform: scale(1.05);
 }
 
 .btn-modal-control.close {
-    background: rgba(239, 68, 68, 0.2);
-    border-color: rgba(239, 68, 68, 0.5);
+    background: rgba(239, 68, 68, 0.3);
+    border-color: rgba(239, 68, 68, 0.6);
 }
 
-.btn-modal-control.close:hover {
-    background: rgba(239, 68, 68, 0.8);
+.btn-modal-control.close:hover,
+.btn-modal-control.close:focus {
+    background: rgba(239, 68, 68, 0.9);
 }
 
 .modal-image-container {
@@ -255,6 +286,9 @@
     justify-content: center;
     align-items: center;
     cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
 }
 
 .modal-image-container:active {
@@ -262,9 +296,35 @@
 }
 
 .modal-image {
-    max-width: 90vw;
-    max-height: 90vh;
+    max-width: 92vw;
+    max-height: 88vh;
     object-fit: contain;
-    transition: transform 0.2s ease-out;
+    transition: transform 0.15s ease-out;
     transform-origin: center center;
+    pointer-events: none;
 }
+
+@media (max-width: 480px) {
+    .modal-toolbar {
+        padding: 12px 14px;
+        gap: 8px;
+    }
+    .modal-title {
+        font-size: 0.95rem;
+    }
+    .modal-controls {
+        gap: 6px;
+    }
+    .btn-modal-control {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        min-height: 40px;
+        font-size: 0.95rem;
+    }
+    .modal-image {
+        max-width: 98vw;
+        max-height: 85vh;
+    }
+}
+

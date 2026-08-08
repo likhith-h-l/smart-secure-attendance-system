@@ -1,0 +1,33 @@
+/* ═══════════════════════════════════════════════════════════════
+   Design Tokens - Glassmorphism Utilities
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Selective Glassmorphism - ONLY apply to Header, Sidebar, Notifications, Profile, Search, Floating Cards */
+.glass-effect,
+.sidebar,
+.app-header,
+.toast,
+.modal-content,
+.header-search,
+.profile-dropdown,
+.floating-card {
+  background: rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px); /* Safari fallback */
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+}
+
+/* Ensure fallbacks for browsers without backdrop-filter support */
+@supports not (backdrop-filter: blur(18px)) {
+  .glass-effect,
+  .sidebar,
+  .app-header,
+  .toast,
+  .modal-content,
+  .header-search,
+  .profile-dropdown,
+  .floating-card {
+    background: rgba(255, 255, 255, 0.95) !important; /* Fallback to mostly solid */
+  }
+}

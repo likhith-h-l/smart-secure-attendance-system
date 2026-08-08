@@ -46,6 +46,10 @@ def get_attendance_report_data(subject_id, start_date_str, end_date_str, class_f
         student_query = student_query.filter_by(semester=class_filter)
     
     students = student_query.all()
+    
+    # Filter out legacy 1AB...CS... USNs from the report generation path
+    students = [s for s in students if not s.usn.lower().startswith('1ab')]
+    
     if search_query:
         search_query = search_query.lower()
         students = [s for s in students if search_query in s.usn.lower() or (s.user and search_query in s.user.name.lower())]

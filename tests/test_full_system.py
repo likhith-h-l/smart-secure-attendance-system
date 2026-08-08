@@ -11,17 +11,17 @@ from database import db
 from models import User, Student, Teacher, Subject, TeacherAllocation, Attendance, AttendanceChangeRequest, Notification
 
 
-@pytest.fixture(scope='module')
+from sqlalchemy.pool import StaticPool
+
+@pytest.fixture(scope='session')
 def test_app():
-    test_db_path = os.path.abspath(os.path.join(os.path.dirname(__file__), 'test_full_system.db'))
-    if os.path.exists(test_db_path):
-        try:
-            os.remove(test_db_path)
-        except Exception:
-            pass
     app = create_app({
         'TESTING': True,
-        'SQLALCHEMY_DATABASE_URI': f'sqlite:///{test_db_path}'
+        'SQLALCHEMY_DATABASE_URI': 'sqlite://',
+        'SQLALCHEMY_ENGINE_OPTIONS': {
+            'poolclass': StaticPool,
+            'connect_args': {'check_same_thread': False}
+        }
     })
     
     with app.app_context():
@@ -30,11 +30,6 @@ def test_app():
         yield app
         db.session.remove()
         db.drop_all()
-    if os.path.exists(test_db_path):
-        try:
-            os.remove(test_db_path)
-        except Exception:
-            pass
 
 
 @pytest.fixture
@@ -59,7 +54,7 @@ def test_auth_flows(client, test_app):
     assert teacher_user['role'] == 'teacher'
 
     # Test Student login with USN
-    student_token, student_user = get_auth_token(client, '1AB22CS001', 'student123')
+    student_token, student_user = get_auth_token(client, '4al22ic001', 'student123')
     assert student_user['role'] == 'student'
 
     # Test Invalid password
@@ -186,7 +181,7 @@ def test_teacher_attendance_marking_and_student_sync(client, test_app):
 
 
 def test_student_analytics_and_insights(client, test_app):
-    s_token, s_user = get_auth_token(client, '1AB22CS001', 'student123')
+    s_token, s_user = get_auth_token(client, '4al22ic001', 'student123')
     s_headers = {'Authorization': f'Bearer {s_token}'}
     student_id = s_user['student_id']
 

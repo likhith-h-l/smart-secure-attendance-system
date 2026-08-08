@@ -422,6 +422,16 @@ class NotificationService:
         title = "Attendance Shortage Warning"
         msg = f"Your attendance in {subject_name} has fallen to {round(percentage, 1)}%.\n\nMinimum required attendance is {int(threshold)}%.\n\nPlease attend upcoming classes to avoid shortage."
 
+        # Send Parent SMS Notification
+        from models import Student
+        student = Student.query.get(student_id)
+        if student:
+            try:
+                from services.sms_service import send_parent_shortage_sms
+                send_parent_shortage_sms(student, subject_name, percentage, threshold)
+            except Exception as e:
+                print(f"[NotificationService Warning] Failed to send parent SMS: {e}")
+
         return NotificationService.create_notification(
             user_id=user_id,
             title=title,

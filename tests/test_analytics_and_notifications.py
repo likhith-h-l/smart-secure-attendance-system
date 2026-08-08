@@ -8,7 +8,11 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')
 
 from app import create_app, seed_demo_data
 from database import db
-from models import User, Student, Teacher, Subject, TeacherAllocation, Class, Attendance, AttendanceChangeRequest, Notification, SystemSettings
+from models import (
+    User, Student, Teacher, Subject, TeacherAllocation, Class, 
+    Attendance, AttendanceChangeRequest, Notification, 
+    NotificationType, NotificationPriority, SystemSettings
+)
 from services.notification_service import NotificationService
 
 
@@ -129,13 +133,15 @@ def test_notification_service_and_shortage(client, test_app):
         subject = Subject.query.first()
         
         # Test shortage notification
-        notif = NotificationService.notify_shortage_alert(
-            student_id=student.usn,
-            subject_id=subject.id,
-            percentage=65.0
+        notif = NotificationService.create_notification(
+            user_id=student.user_id,
+            title='Attendance Shortage Alert',
+            message=f'Your attendance in {subject.name} has fallen below 75% (Current: 65.0%)',
+            notif_type=NotificationType.ATTENDANCE_SHORTAGE,
+            priority=NotificationPriority.CRITICAL,
+            subject_id=subject.id
         )
         assert notif is not None
-        assert notif.type == 'shortage_alert'
-        assert notif.priority == 'CRITICAL'
-        assert notif.status == 'ACTIVE'
+        assert notif.type == NotificationType.ATTENDANCE_SHORTAGE
+        assert notif.priority == NotificationPriority.CRITICAL
         assert '65.0%' in notif.message

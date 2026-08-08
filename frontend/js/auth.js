@@ -43,7 +43,7 @@ function switchRole(role) {
         } else if (role === 'admin') {
             demoCreds.textContent = 'admin@school.com / admin123';
         } else {
-            demoCreds.textContent = '1AB22CS001 / student123';
+            demoCreds.textContent = '4al22ic001 / student123';
         }
     }
 }
@@ -213,7 +213,7 @@ async function requestOTP() {
 
     try {
         const data = await apiRequest('/auth/forgot-password', 'POST', { email });
-        alert(data.message + (data.otp_code ? `\n(Dev OTP: ${data.otp_code})` : ''));
+        alert(data.message || 'OTP sent successfully to your registered email.');
         btn.textContent = 'Resend OTP';
     } catch (e) {
         alert('Error: ' + e.message);

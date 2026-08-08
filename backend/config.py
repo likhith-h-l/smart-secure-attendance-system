@@ -3,16 +3,22 @@ import os
 class Config:
     """Base configuration settings for the application."""
     BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+    ENV = os.environ.get('FLASK_ENV', os.environ.get('ENV', 'development')).lower()
     
     SECRET_KEY = os.environ.get(
         'SECRET_KEY', 'change-this-in-production-secret-key'
     )
     
     # Database configuration — defaults to database/database.db inside backend
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        'DATABASE_URL',
-        f'sqlite:///{os.path.join(BASE_DIR, "database", "database.db")}'
-    )
+    _raw_db_url = os.environ.get('DATABASE_URL')
+    if _raw_db_url:
+        # Normalize postgres:// to postgresql:// for SQLAlchemy 1.4+ / 2.0+
+        if _raw_db_url.startswith('postgres://'):
+            _raw_db_url = _raw_db_url.replace('postgres://', 'postgresql://', 1)
+        SQLALCHEMY_DATABASE_URI = _raw_db_url
+    else:
+        SQLALCHEMY_DATABASE_URI = f'sqlite:///{os.path.join(BASE_DIR, "database", "database.db")}'
+        
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
     DEBUG = os.environ.get('FLASK_DEBUG', 'false').lower() == 'true'
@@ -47,3 +53,13 @@ class Config:
         {"id": 6, "name": "6th Period", "start_time": "02:30 PM", "end_time": "03:20 PM"},
         {"id": 7, "name": "7th Period", "start_time": "03:30 PM", "end_time": "05:00 PM"}
     ]
+
+    @classmethod
+    def validate_production_config(cls):
+        """Validates that production environment variables are properly set."""
+        if cls.ENV == 'production':
+            if not cls.SECRET_KEY or 'change-this' in cls.SECRET_KEY:
+                raise ValueError("SECURITY FAILURE: In production, SECRET_KEY must be set to a secure, unique random key.")
+            if cls.SQLALCHEMY_DATABASE_URI.startswith('sqlite:'):
+                raise ValueError("DATABASE FAILURE: SQLite is not supported in production. Please provide a PostgreSQL DATABASE_URL.")
+

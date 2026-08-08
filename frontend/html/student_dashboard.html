@@ -9,6 +9,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../styles.css">
     <link rel="stylesheet" href="../css/notifications.css">
+    <link rel="stylesheet" href="../css/media_manager.css">
+    <link rel="stylesheet" href="../css/responsive.css">
 </head>
 <body class="dashboard-page" data-dashboard="Student Dashboard">
     <!-- ── File Protocol Warning Banner ──────────────────────── -->
@@ -169,14 +171,6 @@
                     <span class="student-summary-value" id="student-overall-pct">0%</span>
                     <span class="student-summary-label">Overall Attendance %</span>
                     
-                    <!-- Overall Attendance Progress Circle -->
-                    <div class="student-summary-progress-wrapper">
-                        <svg width="52" height="52" viewBox="0 0 36 36" style="transform: rotate(-90deg);">
-                            <path d="M18 2.5 a 15.5 15.5 0 0 1 0 31 a 15.5 15.5 0 0 1 0 -31" fill="none" stroke="#E2E8F0" stroke-width="5" />
-                            <path id="overall-progress-circle-path" d="M18 2.5 a 15.5 15.5 0 0 1 0 31 a 15.5 15.5 0 0 1 0 -31" fill="none" stroke="#6C47FF" stroke-width="5" stroke-dasharray="0, 100" stroke-linecap="round" />
-                        </svg>
-                        <span id="overall-progress-circle-text" style="position: absolute; font-size: 0.72rem; font-weight: 700; color: #111827; display: none;">0%</span>
-                    </div>
                 </div>
             </div>
 
@@ -424,5 +418,6 @@
     <script src="../js/pageConfig.js"></script>
     <script src="../script.js?v=3.0"></script>
     <script src="../js/notifications.js?v=3.0"></script>
+    <script src="../js/media_manager.js"></script>
 </body>
 </html>

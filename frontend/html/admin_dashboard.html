@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="../styles.css">
     <link rel="stylesheet" href="../css/notifications.css">
     <link rel="stylesheet" href="../css/media_manager.css">
+    <link rel="stylesheet" href="../css/responsive.css">
     <style>
         /* Modern styling for topbar interactive elements */
         .topbar-date-card, .user-profile-capsule, .header-action-btn {
@@ -477,7 +478,7 @@
                 </div>
                 <div class="table-container glass-card">
                     <table class="data-table" id="students-table">
-                        <thead><tr><th>USN</th><th>Full Name</th><th>Email</th><th>Mobile No</th><th>Parent's Mobile</th><th>Semester</th><th>Actions</th></tr></thead>
+                        <thead><tr><th style="width: 10%;">USN</th><th style="width: 20%;">Full Name</th><th style="width: 20%;">Email</th><th style="width: 12%;">Mobile No</th><th style="width: 13%;">Parent's Mobile</th><th style="width: 12%;">Semester</th><th style="width: 13%;">Actions</th></tr></thead>
                         <tbody id="students-tbody">
                             <tr><td colspan="7" class="empty-cell">Loading students...</td></tr>
                         </tbody>
@@ -1197,7 +1198,7 @@
             <div style="flex: 1; overflow-y: auto; padding-right: 4px; margin-bottom: 20px;">
                 <div class="form-group" style="margin-bottom: 16px;">
                     <label for="student-usn-input">USN (Primary Key) <span class="required-asterisk">*</span> <span class="char-counter" id="student-usn-counter">0/20</span></label>
-                    <input type="text" id="student-usn-input" class="form-input" placeholder="e.g. 1AB25CS001" style="width: 100%; box-sizing: border-box;">
+                    <input type="text" id="student-usn-input" class="form-input" placeholder="e.g. 4al25ic001" style="width: 100%; box-sizing: border-box;">
                     <div class="invalid-feedback" id="student-usn-input-error" style="display: none;"></div>
                 </div>
 
@@ -1223,6 +1224,12 @@
                     <label for="student-parent-mobile-input">Parent's Mobile No. <span class="char-counter" id="student-parent-mobile-counter">0/10</span></label>
                     <input type="text" id="student-parent-mobile-input" class="form-input" placeholder="e.g. 9876543211" style="width: 100%; box-sizing: border-box;">
                     <div class="invalid-feedback" id="student-parent-mobile-input-error" style="display: none;"></div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label for="student-parent-email-input">Parent's Email Address</label>
+                    <input type="email" id="student-parent-email-input" class="form-input" placeholder="e.g. parent@example.com" style="width: 100%; box-sizing: border-box;">
+                    <div class="invalid-feedback" id="student-parent-email-input-error" style="display: none;"></div>
                 </div>
 
                 <div class="form-group" style="margin-bottom: 16px;">
