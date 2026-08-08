@@ -228,8 +228,16 @@ def create_app(config_override=None):
     with app.app_context():
         _migrate_db()
         db.create_all()
-        # Seed demo data ONLY in local development, never in production or testing
-        if app.config.get('ENV') == 'development' and not app.config.get('TESTING'):
+        
+        # Log startup info
+        dialect = db.engine.dialect.name
+        print(f"[*] Database dialect: {dialect}")
+        
+        # Seed demo data if explicitly enabled
+        seed_demo = os.environ.get('SEED_DEMO_DATA', '').lower() == 'true'
+        print(f"[*] Demo data seeding enabled: {seed_demo}")
+        
+        if seed_demo:
             seed_demo_data()
 
     return app
@@ -240,6 +248,10 @@ def _migrate_db():
     try:
         from sqlalchemy import text
         with db.engine.connect() as conn:
+            # Only run SQLite-specific manual migrations on SQLite
+            if db.engine.dialect.name != 'sqlite':
+                return
+
             # ── Users table migrations ───────────────────────────────
             result = conn.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name='users'"))
             if result.fetchone():
@@ -511,42 +523,6 @@ def _seed_multi_teachers():
     db.session.commit()
 
 
-def _remove_legacy_teacher():
-    """Safely and cleanly removes teacher@school.com and all referencing records."""
-    from models import User, Teacher, TeacherShortageWarning, TeacherNotifRead, Attendance
-    
-    user = User.query.filter_by(email='teacher@school.com').first()
-    if user:
-        user_id = user.id
-        print(f"[CLEANUP] Found legacy teacher user_id: {user_id}. Cleaning references...")
-        
-        # 1. Nullify foreign key references in attendance
-        attendance_rejected = Attendance.query.filter_by(rejected_by=user_id).all()
-        for a in attendance_rejected:
-            a.rejected_by = None
-            
-        attendance_approved = Attendance.query.filter_by(approved_by=user_id).all()
-        for a in attendance_approved:
-            a.approved_by = None
-            
-        # 2. Delete entries in teacher_shortage_warnings
-        TeacherShortageWarning.query.filter_by(teacher_id=user_id).delete()
-        
-        # 3. Delete entries in teacher_notif_reads
-        TeacherNotifRead.query.filter_by(teacher_id=user_id).delete()
-        
-        # 4. Delete the Teacher profile
-        Teacher.query.filter_by(user_id=user_id).delete()
-        
-        # 5. Delete the User record
-        db.session.delete(user)
-        
-        db.session.commit()
-        print("[CLEANUP] Legacy teacher account and all referencing records removed successfully!")
-    else:
-        print("[CLEANUP] Legacy teacher account not found, nothing to remove.")
-
-
 def seed_demo_data():
     """Insert demo data safely and non-destructively."""
     from models import User
@@ -560,12 +536,6 @@ def seed_demo_data():
         db.session.add(admin_user)
         db.session.commit()
         print('[OK] Base admin account seeded.')
-
-    # 2. SAFE CLEANUP LOGIC: Safely remove the legacy teacher if present
-    try:
-        _remove_legacy_teacher()
-    except Exception as e:
-        print(f'[WARN] Legacy teacher removal skipped (non-critical): {e}')
 
     # 3. FINAL VALID TEACHER STRUCTURE ONLY: Seed the multi-teachers safely and non-destructively
     try:
