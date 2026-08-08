@@ -246,140 +246,135 @@ def create_app(config_override=None):
 def _migrate_db():
     """Run any one-off schema migrations safely."""
     try:
-        from sqlalchemy import text
+        from sqlalchemy import text, inspect
+        inspector = inspect(db.engine)
+        
+        # Determine the appropriate datetime type based on dialect
+        dt_type = 'TIMESTAMP' if db.engine.dialect.name == 'postgresql' else 'DATETIME'
+        
         with db.engine.connect() as conn:
-            # Only run SQLite-specific manual migrations on SQLite
-            if db.engine.dialect.name != 'sqlite':
-                return
-
             # ── Users table migrations ───────────────────────────────
-            result = conn.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name='users'"))
-            if result.fetchone():
-                user_cols = [row[1] for row in conn.execute(text('PRAGMA table_info(users)'))]
+            if inspector.has_table('users'):
+                user_cols = [col['name'] for col in inspector.get_columns('users')]
                 if 'last_login_at' not in user_cols:
-                    conn.execute(text('ALTER TABLE users ADD COLUMN last_login_at DATETIME'))
+                    conn.execute(text(f'ALTER TABLE users ADD COLUMN last_login_at {dt_type}'))
                 if 'last_active_at' not in user_cols:
-                    conn.execute(text('ALTER TABLE users ADD COLUMN last_active_at DATETIME'))
+                    conn.execute(text(f'ALTER TABLE users ADD COLUMN last_active_at {dt_type}'))
                 if 'last_ip' not in user_cols:
                     conn.execute(text('ALTER TABLE users ADD COLUMN last_ip VARCHAR(50)'))
                 conn.commit()
 
-            result = conn.execute(text('PRAGMA table_info(attendance)'))
-            columns = [row[1] for row in result]
-            if 'proof_status' not in columns:
-                conn.execute(text('ALTER TABLE attendance ADD COLUMN proof_status VARCHAR(10)'))
-                conn.commit()
-                print('[OK] Migrated: added proof_status column')
-            if 'student_notif_seen' not in columns:
-                conn.execute(text('ALTER TABLE attendance ADD COLUMN student_notif_seen BOOLEAN DEFAULT 0'))
-                conn.commit()
-                print('[OK] Migrated: added student_notif_seen column')
-            if 'rejection_comment' not in columns:
-                conn.execute(text('ALTER TABLE attendance ADD COLUMN rejection_comment VARCHAR(500)'))
-                conn.execute(text('ALTER TABLE attendance ADD COLUMN rejected_by INTEGER REFERENCES users(id)'))
-                conn.execute(text('ALTER TABLE attendance ADD COLUMN rejected_at DATETIME'))
-                conn.commit()
-                print('[OK] Migrated: added rejection fields')
-            if 'proof_uploaded_at' not in columns:
-                conn.execute(text('ALTER TABLE attendance ADD COLUMN proof_uploaded_at DATETIME'))
-                print('[OK] Migrated: added proof_uploaded_at column')
-            
-            # --- New columns for Architecture Update ---
-            if 'attendance_type' not in columns:
-                conn.execute(text("ALTER TABLE attendance ADD COLUMN attendance_type VARCHAR(20) DEFAULT 'Regular'"))
-                print('[OK] Migrated: added attendance_type column to attendance')
-            if 'start_time' not in columns:
-                conn.execute(text("ALTER TABLE attendance ADD COLUMN start_time VARCHAR(20)"))
-                print('[OK] Migrated: added start_time column to attendance')
-            if 'end_time' not in columns:
-                conn.execute(text("ALTER TABLE attendance ADD COLUMN end_time VARCHAR(20)"))
-                print('[OK] Migrated: added end_time column to attendance')
-            if 'teacher_id' not in columns:
-                conn.execute(text('ALTER TABLE attendance ADD COLUMN teacher_id INTEGER REFERENCES users(id)'))
-                print('[OK] Migrated: added teacher_id column to attendance')
-            if 'period_id' not in columns:
-                conn.execute(text('ALTER TABLE attendance ADD COLUMN period_id INTEGER'))
-                print('[OK] Migrated: added period_id column to attendance')
-            if 'period_name' not in columns:
-                conn.execute(text("ALTER TABLE attendance ADD COLUMN period_name VARCHAR(50)"))
-                print('[OK] Migrated: added period_name column to attendance')
-            if 'updated_at' not in columns:
-                conn.execute(text('ALTER TABLE attendance ADD COLUMN updated_at DATETIME'))
-                print('[OK] Migrated: added updated_at column to attendance')
-            if 'additional_reason' not in columns:
-                conn.execute(text('ALTER TABLE attendance ADD COLUMN additional_reason VARCHAR(255)'))
-                conn.commit()
-                print('[OK] Migrated: added additional_reason column to attendance')
-            if 'attendance_component' not in columns:
-                conn.execute(text('ALTER TABLE attendance ADD COLUMN attendance_component VARCHAR(20)'))
-                conn.commit()
-                print('[OK] Migrated: added attendance_component column to attendance')
+            # ── Attendance table migrations ──────────────────────────
+            if inspector.has_table('attendance'):
+                columns = [col['name'] for col in inspector.get_columns('attendance')]
+                if 'proof_status' not in columns:
+                    conn.execute(text('ALTER TABLE attendance ADD COLUMN proof_status VARCHAR(10)'))
+                    conn.commit()
+                    print('[OK] Migrated: added proof_status column')
+                if 'student_notif_seen' not in columns:
+                    conn.execute(text('ALTER TABLE attendance ADD COLUMN student_notif_seen BOOLEAN DEFAULT 0'))
+                    conn.commit()
+                    print('[OK] Migrated: added student_notif_seen column')
+                if 'rejection_comment' not in columns:
+                    conn.execute(text('ALTER TABLE attendance ADD COLUMN rejection_comment VARCHAR(500)'))
+                    conn.execute(text('ALTER TABLE attendance ADD COLUMN rejected_by INTEGER REFERENCES users(id)'))
+                    conn.execute(text(f'ALTER TABLE attendance ADD COLUMN rejected_at {dt_type}'))
+                    conn.commit()
+                    print('[OK] Migrated: added rejection fields')
+                if 'proof_uploaded_at' not in columns:
+                    conn.execute(text(f'ALTER TABLE attendance ADD COLUMN proof_uploaded_at {dt_type}'))
+                    print('[OK] Migrated: added proof_uploaded_at column')
+                
+                # --- New columns for Architecture Update ---
+                if 'attendance_type' not in columns:
+                    conn.execute(text("ALTER TABLE attendance ADD COLUMN attendance_type VARCHAR(20) DEFAULT 'Regular'"))
+                    print('[OK] Migrated: added attendance_type column to attendance')
+                if 'start_time' not in columns:
+                    conn.execute(text("ALTER TABLE attendance ADD COLUMN start_time VARCHAR(20)"))
+                    print('[OK] Migrated: added start_time column to attendance')
+                if 'end_time' not in columns:
+                    conn.execute(text("ALTER TABLE attendance ADD COLUMN end_time VARCHAR(20)"))
+                    print('[OK] Migrated: added end_time column to attendance')
+                if 'teacher_id' not in columns:
+                    conn.execute(text('ALTER TABLE attendance ADD COLUMN teacher_id INTEGER REFERENCES users(id)'))
+                    print('[OK] Migrated: added teacher_id column to attendance')
+                if 'period_id' not in columns:
+                    conn.execute(text('ALTER TABLE attendance ADD COLUMN period_id INTEGER'))
+                    print('[OK] Migrated: added period_id column to attendance')
+                if 'period_name' not in columns:
+                    conn.execute(text("ALTER TABLE attendance ADD COLUMN period_name VARCHAR(50)"))
+                    print('[OK] Migrated: added period_name column to attendance')
+                if 'updated_at' not in columns:
+                    conn.execute(text(f'ALTER TABLE attendance ADD COLUMN updated_at {dt_type}'))
+                    print('[OK] Migrated: added updated_at column to attendance')
+                if 'additional_reason' not in columns:
+                    conn.execute(text('ALTER TABLE attendance ADD COLUMN additional_reason VARCHAR(255)'))
+                    conn.commit()
+                    print('[OK] Migrated: added additional_reason column to attendance')
+                if 'attendance_component' not in columns:
+                    conn.execute(text('ALTER TABLE attendance ADD COLUMN attendance_component VARCHAR(20)'))
+                    conn.commit()
+                    print('[OK] Migrated: added attendance_component column to attendance')
 
-            # ── Students: add semester, section, parent_email, and mentor_email columns ──────────────
-            result = conn.execute(text('PRAGMA table_info(students)'))
-            student_cols = [row[1] for row in result]
-            if 'semester' not in student_cols:
-                conn.execute(text("ALTER TABLE students ADD COLUMN semester VARCHAR(20) DEFAULT ''"))
-                conn.commit()
-                print('[OK] Migrated: added semester column to students')
-            if 'section' not in student_cols:
-                conn.execute(text("ALTER TABLE students ADD COLUMN section VARCHAR(20) DEFAULT ''"))
-                conn.commit()
-                print('[OK] Migrated: added section column to students')
-            if 'parent_email' not in student_cols:
-                conn.execute(text("ALTER TABLE students ADD COLUMN parent_email VARCHAR(120) NULL"))
-                conn.commit()
-                print('[OK] Migrated: added parent_email column to students')
-            if 'mentor_email' not in student_cols:
-                conn.execute(text("ALTER TABLE students ADD COLUMN mentor_email VARCHAR(120) NULL"))
-                conn.commit()
-                print('[OK] Migrated: added mentor_email column to students')
+            # ── Students table migrations ──────────────────────────────
+            if inspector.has_table('students'):
+                student_cols = [col['name'] for col in inspector.get_columns('students')]
+                if 'semester' not in student_cols:
+                    conn.execute(text("ALTER TABLE students ADD COLUMN semester VARCHAR(20) DEFAULT ''"))
+                    conn.commit()
+                    print('[OK] Migrated: added semester column to students')
+                if 'section' not in student_cols:
+                    conn.execute(text("ALTER TABLE students ADD COLUMN section VARCHAR(20) DEFAULT ''"))
+                    conn.commit()
+                    print('[OK] Migrated: added section column to students')
+                if 'parent_email' not in student_cols:
+                    conn.execute(text("ALTER TABLE students ADD COLUMN parent_email VARCHAR(120) NULL"))
+                    conn.commit()
+                    print('[OK] Migrated: added parent_email column to students')
+                if 'mentor_email' not in student_cols:
+                    conn.execute(text("ALTER TABLE students ADD COLUMN mentor_email VARCHAR(120) NULL"))
+                    conn.commit()
+                    print('[OK] Migrated: added mentor_email column to students')
 
-            # ── Subjects: add subject_type and semester columns ─────────
-            result = conn.execute(text('PRAGMA table_info(subjects)'))
-            subject_cols = [row[1] for row in result]
-            if 'subject_type' not in subject_cols:
-                conn.execute(text("ALTER TABLE subjects ADD COLUMN subject_type VARCHAR(20) DEFAULT 'Theory'"))
-                conn.commit()
-                print('[OK] Migrated: added subject_type column to subjects')
-            if 'semester' not in subject_cols:
-                conn.execute(text("ALTER TABLE subjects ADD COLUMN semester VARCHAR(20) DEFAULT ''"))
-                conn.commit()
-                print('[OK] Migrated: added semester column to subjects')
-            if 'theory_weight' not in subject_cols:
-                conn.execute(text("ALTER TABLE subjects ADD COLUMN theory_weight INTEGER DEFAULT 1"))
-                conn.commit()
-                print('[OK] Migrated: added theory_weight column to subjects')
-            if 'lab_weight' not in subject_cols:
-                conn.execute(text("ALTER TABLE subjects ADD COLUMN lab_weight INTEGER DEFAULT 3"))
-                conn.commit()
-                print('[OK] Migrated: added lab_weight column to subjects')
+            # ── Subjects table migrations ──────────────────────────────
+            if inspector.has_table('subjects'):
+                subject_cols = [col['name'] for col in inspector.get_columns('subjects')]
+                if 'subject_type' not in subject_cols:
+                    conn.execute(text("ALTER TABLE subjects ADD COLUMN subject_type VARCHAR(20) DEFAULT 'Theory'"))
+                    conn.commit()
+                    print('[OK] Migrated: added subject_type column to subjects')
+                if 'semester' not in subject_cols:
+                    conn.execute(text("ALTER TABLE subjects ADD COLUMN semester VARCHAR(20) DEFAULT ''"))
+                    conn.commit()
+                    print('[OK] Migrated: added semester column to subjects')
+                if 'theory_weight' not in subject_cols:
+                    conn.execute(text("ALTER TABLE subjects ADD COLUMN theory_weight INTEGER DEFAULT 1"))
+                    conn.commit()
+                    print('[OK] Migrated: added theory_weight column to subjects')
+                if 'lab_weight' not in subject_cols:
+                    conn.execute(text("ALTER TABLE subjects ADD COLUMN lab_weight INTEGER DEFAULT 3"))
+                    conn.commit()
+                    print('[OK] Migrated: added lab_weight column to subjects')
 
-            # Check teacher_shortage_warnings table
-            result = conn.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name='teacher_shortage_warnings'"))
-            if result.fetchone():
-                result = conn.execute(text('PRAGMA table_info(teacher_shortage_warnings)'))
-                columns = [row[1] for row in result]
+            # ── Teacher Shortage Warnings ─────────────────────────────
+            if inspector.has_table('teacher_shortage_warnings'):
+                columns = [col['name'] for col in inspector.get_columns('teacher_shortage_warnings')]
                 if 'last_viewed_at' not in columns:
-                    conn.execute(text('ALTER TABLE teacher_shortage_warnings ADD COLUMN last_viewed_at DATETIME'))
+                    conn.execute(text(f'ALTER TABLE teacher_shortage_warnings ADD COLUMN last_viewed_at {dt_type}'))
                     conn.commit()
                     print('[OK] Migrated: added last_viewed_at column')
 
-            # Check attendance_change_requests table for teacher_comment
-            result = conn.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name='attendance_change_requests'"))
-            if result.fetchone():
-                result = conn.execute(text('PRAGMA table_info(attendance_change_requests)'))
-                columns = [row[1] for row in result]
+            # ── Attendance Change Requests ────────────────────────────
+            if inspector.has_table('attendance_change_requests'):
+                columns = [col['name'] for col in inspector.get_columns('attendance_change_requests')]
                 if 'teacher_comment' not in columns:
                     conn.execute(text('ALTER TABLE attendance_change_requests ADD COLUMN teacher_comment VARCHAR(500)'))
                     conn.commit()
                     print('[OK] Migrated: added teacher_comment column to attendance_change_requests')
 
-            # Check notifications table for missing columns
-            result = conn.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name='notifications'"))
-            if result.fetchone():
-                result = conn.execute(text('PRAGMA table_info(notifications)'))
-                notification_cols = [row[1] for row in result]
+            # ── Notifications ──────────────────────────────────────────
+            if inspector.has_table('notifications'):
+                notification_cols = [col['name'] for col in inspector.get_columns('notifications')]
                 if 'category' not in notification_cols:
                     conn.execute(text("ALTER TABLE notifications ADD COLUMN category VARCHAR(50) DEFAULT 'attendance'"))
                     print('[OK] Migrated: added category column to notifications')
@@ -396,18 +391,16 @@ def _migrate_db():
                     conn.execute(text("ALTER TABLE notifications ADD COLUMN is_read BOOLEAN DEFAULT 0"))
                     print('[OK] Migrated: added is_read column to notifications')
                 if 'read_at' not in notification_cols:
-                    conn.execute(text("ALTER TABLE notifications ADD COLUMN read_at DATETIME"))
+                    conn.execute(text(f"ALTER TABLE notifications ADD COLUMN read_at {dt_type}"))
                     print('[OK] Migrated: added read_at column to notifications')
                 if 'role' not in notification_cols:
                     conn.execute(text("ALTER TABLE notifications ADD COLUMN role VARCHAR(30)"))
                     print('[OK] Migrated: added role column to notifications')
                 conn.commit()
 
-            # Auto-migrate student_notification_preferences columns
-            result = conn.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name='student_notification_preferences'"))
-            if result.fetchone():
-                result = conn.execute(text('PRAGMA table_info(student_notification_preferences)'))
-                pref_cols = [row[1] for row in result]
+            # ── Student Notification Preferences ───────────────────────
+            if inspector.has_table('student_notification_preferences'):
+                pref_cols = [col['name'] for col in inspector.get_columns('student_notification_preferences')]
                 if 'enabled' not in pref_cols:
                     conn.execute(text("ALTER TABLE student_notification_preferences ADD COLUMN enabled BOOLEAN DEFAULT 1"))
                     print('[OK] Migrated: added enabled column to student_notification_preferences')
@@ -418,32 +411,26 @@ def _migrate_db():
             conn.commit()
             
             # ── teacher_timetables migration ──
-            result = conn.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name='teacher_timetables'"))
-            if result.fetchone():
-                result = conn.execute(text('PRAGMA table_info(teacher_timetables)'))
-                cols = [row[1] for row in result]
+            if inspector.has_table('teacher_timetables'):
+                cols = [col['name'] for col in inspector.get_columns('teacher_timetables')]
                 if 'created_at' not in cols:
-                    conn.execute(text("ALTER TABLE teacher_timetables ADD COLUMN created_at DATETIME DEFAULT CURRENT_TIMESTAMP"))
+                    conn.execute(text(f"ALTER TABLE teacher_timetables ADD COLUMN created_at {dt_type} DEFAULT CURRENT_TIMESTAMP"))
                 if 'updated_at' not in cols:
-                    conn.execute(text("ALTER TABLE teacher_timetables ADD COLUMN updated_at DATETIME DEFAULT CURRENT_TIMESTAMP"))
+                    conn.execute(text(f"ALTER TABLE teacher_timetables ADD COLUMN updated_at {dt_type} DEFAULT CURRENT_TIMESTAMP"))
                 conn.commit()
 
             # ── teacher_calendars migration ──
-            result = conn.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name='teacher_calendars'"))
-            if result.fetchone():
-                result = conn.execute(text('PRAGMA table_info(teacher_calendars)'))
-                cols = [row[1] for row in result]
+            if inspector.has_table('teacher_calendars'):
+                cols = [col['name'] for col in inspector.get_columns('teacher_calendars')]
                 if 'created_at' not in cols:
-                    conn.execute(text("ALTER TABLE teacher_calendars ADD COLUMN created_at DATETIME DEFAULT CURRENT_TIMESTAMP"))
+                    conn.execute(text(f"ALTER TABLE teacher_calendars ADD COLUMN created_at {dt_type} DEFAULT CURRENT_TIMESTAMP"))
                 if 'updated_at' not in cols:
-                    conn.execute(text("ALTER TABLE teacher_calendars ADD COLUMN updated_at DATETIME DEFAULT CURRENT_TIMESTAMP"))
+                    conn.execute(text(f"ALTER TABLE teacher_calendars ADD COLUMN updated_at {dt_type} DEFAULT CURRENT_TIMESTAMP"))
                 conn.commit()
 
             # ── password_otps table migration ──
-            result = conn.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name='password_otps'"))
-            if result.fetchone():
-                result = conn.execute(text('PRAGMA table_info(password_otps)'))
-                cols = [row[1] for row in result]
+            if inspector.has_table('password_otps'):
+                cols = [col['name'] for col in inspector.get_columns('password_otps')]
                 if 'failed_attempts' not in cols:
                     conn.execute(text("ALTER TABLE password_otps ADD COLUMN failed_attempts INTEGER DEFAULT 0"))
                     conn.commit()

@@ -14,7 +14,8 @@ def migrate_usns():
     with app.app_context():
         # Disable foreign key checks for this transaction to allow primary key updates
         try:
-            db.session.execute(db.text("PRAGMA foreign_keys=OFF;"))
+            if db.engine.dialect.name == 'sqlite':
+                db.session.execute(db.text("PRAGMA foreign_keys=OFF;"))
         except Exception:
             pass # PRAGMA might not be supported if it's not SQLite, but it's safe to try
         
@@ -103,10 +104,11 @@ def migrate_usns():
             print(f"Migration failed with error: {e}")
             return
         finally:
-            try:
-                db.session.execute(db.text("PRAGMA foreign_keys=ON;"))
-            except Exception:
-                pass
+            if db.engine.dialect.name == 'sqlite':
+                try:
+                    db.session.execute(db.text("PRAGMA foreign_keys=ON;"))
+                except Exception:
+                    pass
             
         print("\n--- MIGRATION SUMMARY ---")
         print(f"Total students checked: {total_checked}")

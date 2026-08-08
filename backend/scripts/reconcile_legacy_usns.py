@@ -284,7 +284,8 @@ def reconcile_legacy_usns(apply_changes=False):
         finally:
             if apply_changes and is_sqlite:
                 try:
-                    db.session.execute(db.text("PRAGMA foreign_keys=ON;"))
+                    if db.engine.dialect.name == 'sqlite':
+                        db.session.execute(db.text("PRAGMA foreign_keys=ON;"))
                 except Exception:
                     pass
 
