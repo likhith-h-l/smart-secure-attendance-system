@@ -226,21 +226,6 @@ def create_app(config_override=None):
 
     # ── Database Setup ────────────────────────────────────────────
     with app.app_context():
-<<<<<<< HEAD
-        _migrate_db()
-        db.create_all()
-        
-        # Log startup info
-        dialect = db.engine.dialect.name
-        print(f"[*] Database dialect: {dialect}")
-        
-        # Seed demo data if explicitly enabled
-        seed_demo = os.environ.get('SEED_DEMO_DATA', '').lower() == 'true'
-        print(f"[*] Demo data seeding enabled: {seed_demo}")
-        
-        if seed_demo:
-            seed_demo_data()
-=======
         try:
             _migrate_db()
             db.create_all()
@@ -251,7 +236,6 @@ def create_app(config_override=None):
                     seed_demo_data()
         except Exception as e:
             print(f"[DB INIT] Database initialization notice: {e}")
->>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
 
     return app
 
@@ -261,29 +245,18 @@ def _migrate_db():
     try:
         from sqlalchemy import text, inspect
         inspector = inspect(db.engine)
-<<<<<<< HEAD
-        
-        # Determine the appropriate datetime type based on dialect
-        dt_type = 'TIMESTAMP' if db.engine.dialect.name == 'postgresql' else 'DATETIME'
-        
-=======
->>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
         with db.engine.connect() as conn:
             # ── Users table migrations ───────────────────────────────
             if inspector.has_table('users'):
                 user_cols = [col['name'] for col in inspector.get_columns('users')]
                 if 'last_login_at' not in user_cols:
-                    conn.execute(text(f'ALTER TABLE users ADD COLUMN last_login_at {dt_type}'))
+                    conn.execute(text('ALTER TABLE users ADD COLUMN last_login_at DATETIME'))
                 if 'last_active_at' not in user_cols:
-                    conn.execute(text(f'ALTER TABLE users ADD COLUMN last_active_at {dt_type}'))
+                    conn.execute(text('ALTER TABLE users ADD COLUMN last_active_at DATETIME'))
                 if 'last_ip' not in user_cols:
                     conn.execute(text('ALTER TABLE users ADD COLUMN last_ip VARCHAR(50)'))
                 conn.commit()
 
-<<<<<<< HEAD
-            # ── Attendance table migrations ──────────────────────────
-=======
->>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
             if inspector.has_table('attendance'):
                 columns = [col['name'] for col in inspector.get_columns('attendance')]
                 if 'proof_status' not in columns:
@@ -297,19 +270,11 @@ def _migrate_db():
                 if 'rejection_comment' not in columns:
                     conn.execute(text('ALTER TABLE attendance ADD COLUMN rejection_comment VARCHAR(500)'))
                     conn.execute(text('ALTER TABLE attendance ADD COLUMN rejected_by INTEGER REFERENCES users(id)'))
-<<<<<<< HEAD
-                    conn.execute(text(f'ALTER TABLE attendance ADD COLUMN rejected_at {dt_type}'))
-                    conn.commit()
-                    print('[OK] Migrated: added rejection fields')
-                if 'proof_uploaded_at' not in columns:
-                    conn.execute(text(f'ALTER TABLE attendance ADD COLUMN proof_uploaded_at {dt_type}'))
-=======
                     conn.execute(text('ALTER TABLE attendance ADD COLUMN rejected_at DATETIME'))
                     conn.commit()
                     print('[OK] Migrated: added rejection fields')
                 if 'proof_uploaded_at' not in columns:
                     conn.execute(text('ALTER TABLE attendance ADD COLUMN proof_uploaded_at DATETIME'))
->>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
                     print('[OK] Migrated: added proof_uploaded_at column')
                 
                 # --- New columns for Architecture Update ---
@@ -332,11 +297,7 @@ def _migrate_db():
                     conn.execute(text("ALTER TABLE attendance ADD COLUMN period_name VARCHAR(50)"))
                     print('[OK] Migrated: added period_name column to attendance')
                 if 'updated_at' not in columns:
-<<<<<<< HEAD
-                    conn.execute(text(f'ALTER TABLE attendance ADD COLUMN updated_at {dt_type}'))
-=======
                     conn.execute(text('ALTER TABLE attendance ADD COLUMN updated_at DATETIME'))
->>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
                     print('[OK] Migrated: added updated_at column to attendance')
                 if 'additional_reason' not in columns:
                     conn.execute(text('ALTER TABLE attendance ADD COLUMN additional_reason VARCHAR(255)'))
@@ -347,11 +308,7 @@ def _migrate_db():
                     conn.commit()
                     print('[OK] Migrated: added attendance_component column to attendance')
 
-<<<<<<< HEAD
-            # ── Students table migrations ──────────────────────────────
-=======
             # ── Students: add semester, section, parent_email, and mentor_email columns ──────────────
->>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
             if inspector.has_table('students'):
                 student_cols = [col['name'] for col in inspector.get_columns('students')]
                 if 'semester' not in student_cols:
@@ -371,11 +328,7 @@ def _migrate_db():
                     conn.commit()
                     print('[OK] Migrated: added mentor_email column to students')
 
-<<<<<<< HEAD
-            # ── Subjects table migrations ──────────────────────────────
-=======
             # ── Subjects: add subject_type and semester columns ─────────
->>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
             if inspector.has_table('subjects'):
                 subject_cols = [col['name'] for col in inspector.get_columns('subjects')]
                 if 'subject_type' not in subject_cols:
@@ -395,23 +348,15 @@ def _migrate_db():
                     conn.commit()
                     print('[OK] Migrated: added lab_weight column to subjects')
 
-<<<<<<< HEAD
-            # ── Teacher Shortage Warnings ─────────────────────────────
-=======
             # Check teacher_shortage_warnings table
->>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
             if inspector.has_table('teacher_shortage_warnings'):
                 columns = [col['name'] for col in inspector.get_columns('teacher_shortage_warnings')]
                 if 'last_viewed_at' not in columns:
-                    conn.execute(text(f'ALTER TABLE teacher_shortage_warnings ADD COLUMN last_viewed_at {dt_type}'))
+                    conn.execute(text('ALTER TABLE teacher_shortage_warnings ADD COLUMN last_viewed_at DATETIME'))
                     conn.commit()
                     print('[OK] Migrated: added last_viewed_at column')
 
-<<<<<<< HEAD
-            # ── Attendance Change Requests ────────────────────────────
-=======
             # Check attendance_change_requests table for teacher_comment
->>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
             if inspector.has_table('attendance_change_requests'):
                 columns = [col['name'] for col in inspector.get_columns('attendance_change_requests')]
                 if 'teacher_comment' not in columns:
@@ -419,11 +364,7 @@ def _migrate_db():
                     conn.commit()
                     print('[OK] Migrated: added teacher_comment column to attendance_change_requests')
 
-<<<<<<< HEAD
-            # ── Notifications ──────────────────────────────────────────
-=======
             # Check notifications table for missing columns
->>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
             if inspector.has_table('notifications'):
                 notification_cols = [col['name'] for col in inspector.get_columns('notifications')]
                 if 'category' not in notification_cols:
@@ -442,18 +383,14 @@ def _migrate_db():
                     conn.execute(text("ALTER TABLE notifications ADD COLUMN is_read BOOLEAN DEFAULT 0"))
                     print('[OK] Migrated: added is_read column to notifications')
                 if 'read_at' not in notification_cols:
-                    conn.execute(text(f"ALTER TABLE notifications ADD COLUMN read_at {dt_type}"))
+                    conn.execute(text("ALTER TABLE notifications ADD COLUMN read_at DATETIME"))
                     print('[OK] Migrated: added read_at column to notifications')
                 if 'role' not in notification_cols:
                     conn.execute(text("ALTER TABLE notifications ADD COLUMN role VARCHAR(30)"))
                     print('[OK] Migrated: added role column to notifications')
                 conn.commit()
 
-<<<<<<< HEAD
-            # ── Student Notification Preferences ───────────────────────
-=======
             # Auto-migrate student_notification_preferences columns
->>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
             if inspector.has_table('student_notification_preferences'):
                 pref_cols = [col['name'] for col in inspector.get_columns('student_notification_preferences')]
                 if 'enabled' not in pref_cols:
@@ -469,18 +406,18 @@ def _migrate_db():
             if inspector.has_table('teacher_timetables'):
                 cols = [col['name'] for col in inspector.get_columns('teacher_timetables')]
                 if 'created_at' not in cols:
-                    conn.execute(text(f"ALTER TABLE teacher_timetables ADD COLUMN created_at {dt_type} DEFAULT CURRENT_TIMESTAMP"))
+                    conn.execute(text("ALTER TABLE teacher_timetables ADD COLUMN created_at DATETIME DEFAULT CURRENT_TIMESTAMP"))
                 if 'updated_at' not in cols:
-                    conn.execute(text(f"ALTER TABLE teacher_timetables ADD COLUMN updated_at {dt_type} DEFAULT CURRENT_TIMESTAMP"))
+                    conn.execute(text("ALTER TABLE teacher_timetables ADD COLUMN updated_at DATETIME DEFAULT CURRENT_TIMESTAMP"))
                 conn.commit()
 
             # ── teacher_calendars migration ──
             if inspector.has_table('teacher_calendars'):
                 cols = [col['name'] for col in inspector.get_columns('teacher_calendars')]
                 if 'created_at' not in cols:
-                    conn.execute(text(f"ALTER TABLE teacher_calendars ADD COLUMN created_at {dt_type} DEFAULT CURRENT_TIMESTAMP"))
+                    conn.execute(text("ALTER TABLE teacher_calendars ADD COLUMN created_at DATETIME DEFAULT CURRENT_TIMESTAMP"))
                 if 'updated_at' not in cols:
-                    conn.execute(text(f"ALTER TABLE teacher_calendars ADD COLUMN updated_at {dt_type} DEFAULT CURRENT_TIMESTAMP"))
+                    conn.execute(text("ALTER TABLE teacher_calendars ADD COLUMN updated_at DATETIME DEFAULT CURRENT_TIMESTAMP"))
                 conn.commit()
 
             # ── password_otps table migration ──
@@ -565,6 +502,42 @@ def _seed_multi_teachers():
     db.session.commit()
 
 
+def _remove_legacy_teacher():
+    """Safely and cleanly removes teacher@school.com and all referencing records."""
+    from models import User, Teacher, TeacherShortageWarning, TeacherNotifRead, Attendance
+    
+    user = User.query.filter_by(email='teacher@school.com').first()
+    if user:
+        user_id = user.id
+        print(f"[CLEANUP] Found legacy teacher user_id: {user_id}. Cleaning references...")
+        
+        # 1. Nullify foreign key references in attendance
+        attendance_rejected = Attendance.query.filter_by(rejected_by=user_id).all()
+        for a in attendance_rejected:
+            a.rejected_by = None
+            
+        attendance_approved = Attendance.query.filter_by(approved_by=user_id).all()
+        for a in attendance_approved:
+            a.approved_by = None
+            
+        # 2. Delete entries in teacher_shortage_warnings
+        TeacherShortageWarning.query.filter_by(teacher_id=user_id).delete()
+        
+        # 3. Delete entries in teacher_notif_reads
+        TeacherNotifRead.query.filter_by(teacher_id=user_id).delete()
+        
+        # 4. Delete the Teacher profile
+        Teacher.query.filter_by(user_id=user_id).delete()
+        
+        # 5. Delete the User record
+        db.session.delete(user)
+        
+        db.session.commit()
+        print("[CLEANUP] Legacy teacher account and all referencing records removed successfully!")
+    else:
+        print("[CLEANUP] Legacy teacher account not found, nothing to remove.")
+
+
 def seed_demo_data():
     """Insert demo data safely and non-destructively."""
     from models import User
@@ -578,6 +551,12 @@ def seed_demo_data():
         db.session.add(admin_user)
         db.session.commit()
         print('[OK] Base admin account seeded.')
+
+    # 2. SAFE CLEANUP LOGIC: Safely remove the legacy teacher if present
+    try:
+        _remove_legacy_teacher()
+    except Exception as e:
+        print(f'[WARN] Legacy teacher removal skipped (non-critical): {e}')
 
     # 3. FINAL VALID TEACHER STRUCTURE ONLY: Seed the multi-teachers safely and non-destructively
     try:
