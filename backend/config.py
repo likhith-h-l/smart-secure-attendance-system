@@ -31,10 +31,19 @@ class Config:
             SQLALCHEMY_DATABASE_URI = f'sqlite:///{_local_db_path}'
         
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ENGINE_OPTIONS = {
-        'connect_args': {'check_same_thread': False, 'timeout': 30},
-        'pool_pre_ping': True
-    }
+
+    if SQLALCHEMY_DATABASE_URI.startswith('sqlite'):
+        SQLALCHEMY_ENGINE_OPTIONS = {
+            'connect_args': {
+                'check_same_thread': False,
+                'timeout': 30
+            },
+            'pool_pre_ping': True
+        }
+    else:
+        SQLALCHEMY_ENGINE_OPTIONS = {
+            'pool_pre_ping': True
+        }
     
     DEBUG = os.environ.get('FLASK_DEBUG', 'false').lower() == 'true'
 
