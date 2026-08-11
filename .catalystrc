@@ -1,0 +1,29 @@
+{
+  "defaults": {
+    "project": 1
+  },
+  "actives": {
+    "project": 1,
+    "env": 1
+  },
+  "projects": [
+    {
+      "idx": 1,
+      "id": "56945000000065001",
+      "name": "SmartSecureAttendance",
+      "domain": {
+        "id": "50044818937",
+        "name": "smartsecureattendance-60078910302.development"
+      },
+      "timezone": "Asia/Kolkata",
+      "env": [
+        {
+          "idx": 1,
+          "id": "60078910302",
+          "name": "Development",
+          "type": 3
+        }
+      ]
+    }
+  ]
+}

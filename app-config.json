@@ -1,0 +1,12 @@
+{
+	"command": "python3 wsgi.py",
+	"build_path": "./",
+	"stack": "python_3_11",
+	"port": 8080,
+	"env_variables": {
+		"FLASK_ENV": "development",
+		"PYTHONUNBUFFERED": "1"
+	},
+	"memory": 512,
+	"scripts": {}
+}
