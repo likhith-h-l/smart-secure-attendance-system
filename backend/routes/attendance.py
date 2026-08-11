@@ -693,7 +693,11 @@ def upload_proof():
     except Exception as e:
         print(f"[Notification Error] Failed to notify teacher of submission: {e}")
 
-    db.session.commit()
+    try:
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': 'Database error while saving proof'}), 500
 
     print("=== UPLOAD DEBUG ===")
     print("Attendance ID:", record.id)

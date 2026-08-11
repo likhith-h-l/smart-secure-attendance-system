@@ -404,7 +404,7 @@ import secrets
 from datetime import datetime, timedelta
 from werkzeug.security import generate_password_hash, check_password_hash
 from models import PasswordOTP
-from services.email_service import send_email
+from services.email_service import send_email_async
 
 @auth_bp.route('/forgot-password', methods=['POST'])
 def forgot_password():
@@ -444,7 +444,7 @@ def forgot_password():
     db.session.add(otp_entry)
     db.session.commit()
     
-    # Send email
+    # Send email in the background to avoid blocking and masking errors
     subject = "Password Reset OTP - Smart Secure Attendance System"
     body = f"""<p>Dear Student,</p>
 <p>Your One-Time Password (OTP) for resetting your password is:</p>
@@ -453,9 +453,7 @@ def forgot_password():
 <p>If you did not request a password reset, please ignore this email.</p>
 <p>Regards,<br>Smart Secure Attendance System<br>Alva's Institute of Engineering & Technology</p>"""
     
-    success = send_email(email, subject, body)
-    if not success:
-        return jsonify({'error': 'Failed to send OTP email. Please try again later.'}), 500
+    send_email_async(email, subject, body)
     
     return generic_success_response
 

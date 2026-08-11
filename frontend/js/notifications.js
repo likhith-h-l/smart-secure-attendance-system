@@ -159,7 +159,7 @@ async function fetchServerNotificationPreferences() {
         if (typeof apiRequest !== 'function') return;
         const user = _getStudentUser();
         if (!user) return;
-        
+
         const res = await apiRequest('/notifications/preferences', 'GET');
         if (res && res.ok && res.preferences) {
             const serverEnabled = Boolean(res.preferences.enabled !== undefined ? res.preferences.enabled : res.preferences.notifications_enabled);
@@ -204,7 +204,7 @@ function initSocketIO() {
                 }
 
                 console.log("[WebSocket] Prepending real-time notification:", notif);
-                
+
                 // Add to role cache with desc order sort
                 if (user.role === 'student') {
                     insertOrUpdateNotifCache(_allStudentNotifications, notif);
@@ -245,12 +245,12 @@ function toggleNotifDropdown(event) {
     }
     const dropdown = document.getElementById('notif-dropdown');
     if (!dropdown) return;
-    
+
     const isVisible = dropdown.style.display !== 'none' && dropdown.style.display !== '';
     if (!isVisible) {
         dropdown.style.display = 'block';
         _currentStudentNotifTab = 'attendance';
-        
+
         // Reset active tab button styles
         dropdown.querySelectorAll('.notif-tab').forEach(t => {
             const tabKey = (t.getAttribute('data-tab') || t.dataset.tab || '').toLowerCase();
@@ -290,7 +290,7 @@ function toggleTeacherNotifications(event) {
     if (!isVisible) {
         dropdown.style.display = 'block';
         _currentTeacherNotifTab = 'proofs';
-        
+
         dropdown.querySelectorAll('.notif-tab').forEach(t => {
             const tabKey = (t.getAttribute('data-tab') || t.dataset.tab || '').toLowerCase();
             if (tabKey === 'proofs') {
@@ -411,7 +411,7 @@ function getNotificationCategory(n) {
     }
 
     // 4. Alerts (Attendance shortage warnings, system broadcasts, announcements)
-    if (cat === 'system' || cat === 'announcements' || 
+    if (cat === 'system' || cat === 'announcements' ||
         type.includes('SHORTAGE') || type.includes('BROADCAST') || type.includes('ALERT') || type.includes('SYSTEM') || type.includes('WARNING') ||
         title.includes('shortage') || title.includes('announcement') || title.includes('alert') || title.includes('warning') ||
         msg.includes('shortage') || msg.includes('announcement') || msg.includes('alert') || msg.includes('warning')) {
@@ -514,7 +514,7 @@ async function markAllNotificationsRead(event) {
     } catch (e) {
         console.warn("Backend read-all request failed:", e);
     }
-    
+
     // Mark locally instantly
     _allStudentNotifications.forEach(n => {
         n.is_read = true;
@@ -522,7 +522,7 @@ async function markAllNotificationsRead(event) {
     });
     updateNotifBadgeCount();
     renderStudentNotificationList();
-    
+
     if (typeof showToast === 'function') {
         showToast('All notifications marked as read', 'success');
     }
@@ -757,7 +757,7 @@ function renderStudentNotificationList() {
         const isRead = Boolean(n.is_read || n.status === 'READ');
         const type = (n.type || '').toUpperCase();
         const cat = getNotificationCategory(n);
-        
+
         let icon = '🔔';
         let color = '#4F46E5';
         let bgIcon = '#EEF2FF';
@@ -809,7 +809,7 @@ function renderStudentNotificationList() {
         const isAbsent = type.includes('ABSENT') || (n.title || '').toLowerCase().includes('absent');
         const isProofAppr = type === 'PROOF_APPROVED';
         const isCorrAppr = type === 'CORRECTION_APPROVED';
-        
+
         let actionBtnHtml = '';
         if (n.action_url || isAbsent || isProofAppr || isCorrAppr) {
             const btnText = n.action_text || (isAbsent ? 'Upload Proof' : (isProofAppr || isCorrAppr ? 'View Attendance' : 'View'));
@@ -1109,7 +1109,7 @@ async function handleNotificationClick(event, n, role) {
         await markSingleReadRequest(n.id);
         n.is_read = true;
         n.status = 'READ';
-        
+
         if (role === 'student') {
             const idx = _allStudentNotifications.findIndex(item => item.id === n.id);
             if (idx !== -1) _allStudentNotifications[idx] = n;
@@ -1267,7 +1267,7 @@ async function loadNotifications(studentId) {
 
         updateNotifBadgeCount();
         renderStudentNotificationList();
-        
+
         // Start fall-back polling timer
         startStudentNotifPolling(studentId);
     } catch (e) {
@@ -1292,7 +1292,7 @@ async function loadTeacherNotifications(force = false) {
 
         updateTeacherBadgeCount();
         renderTeacherNotificationList();
-        
+
         startTeacherNotifPolling();
     } catch (e) {
         console.error('Failed to load teacher notifications:', e);
@@ -1316,68 +1316,77 @@ async function loadAdminNotifications(force = false) {
 
         updateAdminBadgeCount();
         renderAdminNotificationList();
-        
+
         startAdminNotifPolling();
     } catch (e) {
         console.error('Failed to load admin notifications:', e);
     }
 }
 
-// ── Polling Fallbacks ──
+// ── Unified Sync Polling ──
 
-function startStudentNotifPolling(studentId) {
-    if (_studentNotifPollTimer) return;
-    _studentNotifPollTimer = setInterval(() => {
+let _syncPollTimer = null;
+
+function updateUnifiedBadges(total_unread) {
+    const ids = ['student-notif-badge', 'teacher-notif-badge', 'admin-notif-badge'];
+    ids.forEach(id => {
+        const badge = document.getElementById(id);
+        if (badge) {
+            if (total_unread > 0) {
+                badge.style.display = 'flex';
+                badge.textContent = total_unread > 99 ? '99+' : total_unread;
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+    });
+}
+
+function startUnifiedSyncPolling() {
+    if (_syncPollTimer) return;
+    _syncPollTimer = setInterval(async () => {
         if (!isNotificationsGloballyEnabled()) {
             stopNotificationPolling();
             return;
         }
         if (!_socket || !_socket.connected) {
-            loadNotifications(studentId);
+            try {
+                const data = await apiRequest('/sync');
+                if (!data) return;
+
+                let unread = data.unread_count || 0;
+                if (data.legacy_unread_count) unread += data.legacy_unread_count;
+
+                updateUnifiedBadges(unread);
+
+                if (data.role === 'student' && data.attendance_percentage !== undefined) {
+                    const pctEl = document.getElementById('overall-attendance-percentage');
+                    if (pctEl) {
+                        pctEl.textContent = data.attendance_percentage.toFixed(1) + '%';
+                    }
+                    const shortageBadge = document.getElementById('attendance-shortage-badge');
+                    if (shortageBadge) {
+                        shortageBadge.style.display = data.has_shortage ? 'inline-block' : 'none';
+                    }
+                }
+            } catch (e) {
+                console.error('Unified sync API error', e);
+            }
         }
-    }, 15000);
+    }, 10000);
 }
 
-function startTeacherNotifPolling() {
-    if (_teacherNotifPollTimer) return;
-    _teacherNotifPollTimer = setInterval(() => {
-        if (!isNotificationsGloballyEnabled()) {
-            stopNotificationPolling();
-            return;
-        }
-        if (!_socket || !_socket.connected) {
-            loadTeacherNotifications();
-        }
-    }, 15000);
-}
-
-function startAdminNotifPolling() {
-    if (_adminNotifPollTimer) return;
-    _adminNotifPollTimer = setInterval(() => {
-        if (!isNotificationsGloballyEnabled()) {
-            stopNotificationPolling();
-            return;
-        }
-        if (!_socket || !_socket.connected) {
-            loadAdminNotifications();
-        }
-    }, 15000);
-}
+function startStudentNotifPolling(studentId) { startUnifiedSyncPolling(); }
+function startTeacherNotifPolling() { startUnifiedSyncPolling(); }
+function startAdminNotifPolling() { startUnifiedSyncPolling(); }
 
 function stopNotificationPolling() {
-    if (_studentNotifPollTimer) {
-        clearInterval(_studentNotifPollTimer);
-        _studentNotifPollTimer = null;
-    }
-    if (_teacherNotifPollTimer) {
-        clearInterval(_teacherNotifPollTimer);
-        _teacherNotifPollTimer = null;
-    }
-    if (_adminNotifPollTimer) {
-        clearInterval(_adminNotifPollTimer);
-        _adminNotifPollTimer = null;
+    if (_syncPollTimer) {
+        clearInterval(_syncPollTimer);
+        _syncPollTimer = null;
     }
 }
+
 
 // ── Auto Initialization ──
 
@@ -1387,7 +1396,7 @@ function initNotificationsModule() {
     if (cached !== null) {
         _isNotificationsEnabled = (cached === 'true');
     }
-    
+
     syncNotificationToggleUI(_isNotificationsEnabled);
     initSocketIO();
 

@@ -95,11 +95,16 @@ def send_email(to_emails, subject, body_html, attachment_bytes=None, attachment_
             part.add_header('Content-Disposition', f'attachment; filename="{attachment_name}"')
             msg.attach(part)
 
-        with smtplib.SMTP(cfg['server'], cfg['port'], timeout=15) as server:
-            server.ehlo()
-            server.starttls()
-            server.login(cfg['user'], cfg['password'])
-            server.sendmail(cfg['from'], to_emails, msg.as_string())
+        if cfg['port'] == 465:
+            with smtplib.SMTP_SSL(cfg['server'], cfg['port'], timeout=15) as server:
+                server.login(cfg['user'], cfg['password'])
+                server.sendmail(cfg['from'], to_emails, msg.as_string())
+        else:
+            with smtplib.SMTP(cfg['server'], cfg['port'], timeout=15) as server:
+                server.ehlo()
+                server.starttls()
+                server.login(cfg['user'], cfg['password'])
+                server.sendmail(cfg['from'], to_emails, msg.as_string())
 
         print(f"[Email] ✅ Sent '{subject}' to {to_emails}")
         return True
@@ -108,6 +113,26 @@ def send_email(to_emails, subject, body_html, attachment_bytes=None, attachment_
         print(f"[Email] ❌ Failed to send '{subject}': {exc}")
         traceback.print_exc()
         return False
+
+
+def _async_email_task(app, to_emails, subject, body_html, attachment_bytes, attachment_name, email_type, reference, to_email_log):
+    """Run send_email in a background thread with an app context."""
+    with app.app_context():
+        success = send_email(to_emails, subject, body_html, attachment_bytes, attachment_name)
+        if email_type and reference and to_email_log:
+            _log_email(to_email_log, subject, email_type, reference, success)
+
+
+def send_email_async(to_emails, subject, body_html, attachment_bytes=None, attachment_name=None, email_type=None, reference=None, to_email_log=None):
+    """Fire and forget email sender to prevent blocking web requests."""
+    from flask import current_app
+    import threading
+    app = current_app._get_current_object()
+    thread = threading.Thread(
+        target=_async_email_task,
+        args=(app, to_emails, subject, body_html, attachment_bytes, attachment_name, email_type, reference, to_email_log)
+    )
+    thread.start()
 
 
 # ─── Log helper (call inside Flask app context) ──────────────────
@@ -207,8 +232,7 @@ def send_shortage_warning(student, subject_name, percentage, threshold):
     </div>
     """
 
-    success = send_email(recipients, subject_line, body)
-    _log_email(student_email or student.usn, subject_line, 'shortage', ref, success)
+    send_email_async(recipients, subject_line, body, email_type='shortage', reference=ref, to_email_log=student_email or student.usn)
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -273,8 +297,7 @@ def send_proof_decision(student, subject_name, absence_date, status, remarks=Non
     </div>
     """
 
-    success = send_email(student_email, subject_line, body)
-    _log_email(student_email, subject_line, f'proof_{status}', ref, success)
+    send_email_async(student_email, subject_line, body, email_type=f'proof_{status}', reference=ref, to_email_log=student_email)
 
 
 # ═══════════════════════════════════════════════════════════════════

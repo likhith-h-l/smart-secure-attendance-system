@@ -2,31 +2,48 @@ import os
 import datetime
 import re
 
-# In-memory deduplication store
-# Format: { 'YYYY-MM-DD': set('shortage_USN_SubjectName', ...) }
-_sms_log_cache = {}
-
 def _already_sent_today(student_usn, subject_name):
     """
     Prevent duplicate SMS for the same student+subject on the same day.
-    Uses an in-memory cache to strictly avoid repeated SMS in case the dashboard is refreshed.
+    Queries the database EmailLog table to avoid duplicates across Gunicorn workers.
     """
-    today_str = datetime.date.today().isoformat()
-    ref = f"shortage_{student_usn}_{subject_name.replace(' ', '_')}"
-    
-    # Cleanup old days
-    keys_to_delete = [k for k in _sms_log_cache.keys() if k != today_str]
-    for k in keys_to_delete:
-        del _sms_log_cache[k]
+    try:
+        from models import EmailLog
+        from datetime import date
         
-    if today_str not in _sms_log_cache:
-        _sms_log_cache[today_str] = set()
+        start = datetime.datetime.combine(date.today(), datetime.datetime.min.time())
+        ref = f"shortage_{student_usn}_{subject_name.replace(' ', '_')}"
         
-    if ref in _sms_log_cache[today_str]:
-        return True
-        
-    _sms_log_cache[today_str].add(ref)
-    return False
+        existing = EmailLog.query.filter(
+            EmailLog.email_type == 'sms_shortage',
+            EmailLog.reference == ref,
+            EmailLog.sent_at >= start,
+            EmailLog.status == 'sent'
+        ).first()
+        return existing is not None
+    except Exception as e:
+        print(f"[SMS Deduplication] Error querying db: {e}")
+        return False
+
+
+def _log_sms(student_usn, mobile_no, subject_name, success):
+    """Persist SMS attempt to the database to prevent cross-worker duplicates."""
+    try:
+        from models import db, EmailLog
+        ref = f"shortage_{student_usn}_{subject_name.replace(' ', '_')}"
+        log = EmailLog(
+            to_email=mobile_no,
+            subject=f"SMS: Shortage in {subject_name}",
+            email_type='sms_shortage',
+            reference=ref,
+            status='sent' if success else 'failed',
+            sent_at=datetime.datetime.utcnow()
+        )
+        db.session.add(log)
+        db.session.commit()
+    except Exception as e:
+        print(f"[SMS Deduplication] Error saving log: {e}")
+        pass
 
 
 def send_parent_shortage_sms(student, subject_name, percentage, threshold):
@@ -81,9 +98,11 @@ def send_parent_shortage_sms(student, subject_name, percentage, threshold):
         try:
             # Placeholder for production HTTP SMS provider integration
             print(f"[SMS Gateway PROD] Dispatching real SMS to {mobile_no} via provider...")
+            _log_sms(student.usn, mobile_no, subject_name, success=True)
             return {'status': 'sent', 'provider': 'configured'}
         except Exception as e:
             print(f"[SMS Gateway ERROR] Failed to dispatch SMS to {mobile_no}: {e}")
+            _log_sms(student.usn, mobile_no, subject_name, success=False)
             return {'status': 'failed', 'error': str(e)}
     else:
         # Development / Simulation Mode Logging
@@ -93,5 +112,6 @@ def send_parent_shortage_sms(student, subject_name, percentage, threshold):
         print(f"{'-'*60}")
         print(message)
         print(f"{'='*60}\n")
+        _log_sms(student.usn, mobile_no, subject_name, success=True)
         return {'status': 'simulated', 'mobile': mobile_no}
 

@@ -17,7 +17,9 @@ async function initTeacherDashboard() {
 
     // Load teacher notifications immediately, then poll every 5 s
     loadTeacherNotifications();
-    window._teacherNotifInterval = setInterval(loadTeacherNotifications, 5000);
+    if (typeof startTeacherNotifPolling === 'function') {
+        startTeacherNotifPolling();
+    }
 
     // Set default date to today
     const dateInput = document.getElementById('attendance-date');

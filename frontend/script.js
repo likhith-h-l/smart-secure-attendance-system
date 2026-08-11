@@ -1767,7 +1767,7 @@ async function initTeacherDashboard() {
 
     // Load teacher notifications immediately, then poll every 5 s
     loadTeacherNotifications();
-    window._teacherNotifInterval = setInterval(loadTeacherNotifications, 5000);
+    startTeacherNotifPolling();
 
     // Set default date to today
     const dateInput = document.getElementById('attendance-date');
@@ -4149,6 +4149,8 @@ function initializeCurrentDashboard() {
         if (document.getElementById('admin-teacher-performance') || document.getElementById('admin-overview-students') || path.includes('admin_dashboard')) {
             initAdminDashboard();
         } else if (document.getElementById('teacher-classes') || path.includes('teacher_dashboard')) {
+            if (typeof loadTeacherNotifications === 'function') loadTeacherNotifications();
+            if (typeof startTeacherNotifPolling === 'function') startTeacherNotifPolling();
             initTeacherDashboard();
         } else if (document.getElementById('student-home-classes') || path.includes('student_dashboard')) {
             initStudentDashboard();
@@ -4161,6 +4163,8 @@ function initializeCurrentDashboard() {
         syncSidebarLabels();
         const activeNavItem = document.querySelector('.sidebar .nav-item.active');
         const activeSection = activeNavItem ? activeNavItem.id.replace('nav-', '') : 'dashboard';
+        if (typeof loadAdminNotifications === 'function') loadAdminNotifications();
+        if (typeof startAdminNotifPolling === 'function') startAdminNotifPolling();
         showSection(activeSection);
     } catch (e) {
         console.error("Dashboard sync error:", e);
@@ -4206,14 +4210,12 @@ async function initAdminDashboard() {
     // 3. Notifications & Settings polling
     try {
         if (typeof loadTeacherNotifications === 'function') loadTeacherNotifications();
-        if (window._teacherNotifInterval) clearInterval(window._teacherNotifInterval);
-        window._teacherNotifInterval = setInterval(() => { if (typeof loadTeacherNotifications === 'function') loadTeacherNotifications(); }, 5000);
+        if (typeof startTeacherNotifPolling === 'function') startTeacherNotifPolling();
     } catch (e) { console.error('Teacher notif init error:', e); }
 
     try {
         if (typeof loadAdminNotifications === 'function') loadAdminNotifications();
-        if (window._adminNotifInterval) clearInterval(window._adminNotifInterval);
-        window._adminNotifInterval = setInterval(() => { if (typeof loadAdminNotifications === 'function') loadAdminNotifications(); }, 30000);
+        if (typeof startAdminNotifPolling === 'function') startAdminNotifPolling();
     } catch (e) { console.error('Admin notif init error:', e); }
 
     try {

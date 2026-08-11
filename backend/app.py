@@ -65,6 +65,9 @@ def create_app(config_override=None):
     app.register_blueprint(proofs_bp,            url_prefix='/api/proofs')
     app.register_blueprint(corrections_bp,       url_prefix='/api/corrections')
 
+    from routes.sync import sync_bp
+    app.register_blueprint(sync_bp,              url_prefix='/api/sync')
+
     @app.route('/api/config/periods', methods=['GET'])
     def get_periods_config():
         from config import Config
@@ -96,10 +99,10 @@ def create_app(config_override=None):
             auth_header = request.headers.get('Authorization', '')
             if auth_header.startswith('Bearer '):
                 token = auth_header.split(' ', 1)[1]
-                
+
         if not token:
             return jsonify({'error': 'Unauthorized, token required'}), 401
-            
+
         user_id, role = verify_token(token)
         if not user_id:
             return jsonify({'error': 'Unauthorized, invalid or expired token'}), 401
@@ -134,12 +137,12 @@ def create_app(config_override=None):
         # ── Proof/attendance files: existing authorization logic ──
         elif role != 'admin':
             file_url_path = '/uploads/' + filename
-            
+
             # Check attendance record linked to this proof
             attendance = Attendance.query.filter_by(proof_file=file_url_path).first()
             if not attendance:
                 return jsonify({'error': 'File not found or unauthorized'}), 404
-                    
+
             if role == 'student':
                 student = Student.query.filter_by(user_id=user_id).first()
                 if not student or attendance.student_id != student.id:
@@ -148,18 +151,18 @@ def create_app(config_override=None):
                 teacher = Teacher.query.filter_by(user_id=user_id).first()
                 if not teacher:
                     return jsonify({'error': 'Unauthorized'}), 403
-                
+
                 # Check if teacher is assigned to this subject and class
                 student = attendance.student
                 if not student:
                     return jsonify({'error': 'Unauthorized'}), 403
-                    
+
                 is_authorized = TeacherAllocation.query.filter_by(
-                    teacher_id=teacher.id, 
+                    teacher_id=teacher.id,
                     subject_id=attendance.subject_id,
                     class_name=student.semester
                 ).first() is not None
-                
+
                 if not is_authorized:
                     return jsonify({'error': 'Unauthorized to view this proof'}), 403
 
@@ -196,7 +199,7 @@ def create_app(config_override=None):
             'forgot_password.html': None,
             'reset_password.html': None
         }
-        
+
         if path in dashboards:
             role = dashboards[path]
             if role:
@@ -276,7 +279,7 @@ def _migrate_db():
                 if 'proof_uploaded_at' not in columns:
                     conn.execute(text('ALTER TABLE attendance ADD COLUMN proof_uploaded_at DATETIME'))
                     print('[OK] Migrated: added proof_uploaded_at column')
-                
+
                 # --- New columns for Architecture Update ---
                 if 'attendance_type' not in columns:
                     conn.execute(text("ALTER TABLE attendance ADD COLUMN attendance_type VARCHAR(20) DEFAULT 'Regular'"))
@@ -401,7 +404,7 @@ def _migrate_db():
             # Safe cleanup: Drop user_notification_preferences table if it exists
             conn.execute(text("DROP TABLE IF EXISTS user_notification_preferences"))
             conn.commit()
-            
+
             # ── teacher_timetables migration ──
             if inspector.has_table('teacher_timetables'):
                 cols = [col['name'] for col in inspector.get_columns('teacher_timetables')]
@@ -487,7 +490,7 @@ def _seed_multi_teachers():
             u.set_password('teacher123')
             db.session.add(u)
             db.session.flush()
-            
+
             t = Teacher(user_id=u.id, subject=t_info['subject'])
             db.session.add(t)
             print(f"[OK] Seeded teacher: {t_info['email']}")
@@ -505,33 +508,33 @@ def _seed_multi_teachers():
 def _remove_legacy_teacher():
     """Safely and cleanly removes teacher@school.com and all referencing records."""
     from models import User, Teacher, TeacherShortageWarning, TeacherNotifRead, Attendance
-    
+
     user = User.query.filter_by(email='teacher@school.com').first()
     if user:
         user_id = user.id
         print(f"[CLEANUP] Found legacy teacher user_id: {user_id}. Cleaning references...")
-        
+
         # 1. Nullify foreign key references in attendance
         attendance_rejected = Attendance.query.filter_by(rejected_by=user_id).all()
         for a in attendance_rejected:
             a.rejected_by = None
-            
+
         attendance_approved = Attendance.query.filter_by(approved_by=user_id).all()
         for a in attendance_approved:
             a.approved_by = None
-            
+
         # 2. Delete entries in teacher_shortage_warnings
         TeacherShortageWarning.query.filter_by(teacher_id=user_id).delete()
-        
+
         # 3. Delete entries in teacher_notif_reads
         TeacherNotifRead.query.filter_by(teacher_id=user_id).delete()
-        
+
         # 4. Delete the Teacher profile
         Teacher.query.filter_by(user_id=user_id).delete()
-        
+
         # 5. Delete the User record
         db.session.delete(user)
-        
+
         db.session.commit()
         print("[CLEANUP] Legacy teacher account and all referencing records removed successfully!")
     else:
@@ -795,7 +798,7 @@ def _seed_academic_structure():
 
         for i, student_name in enumerate(student_names):
             usn = f"{sem['usn_prefix']}{str(usn_counter + i).zfill(3)}"
-            
+
             # Use unique email logic based on USN to avoid collisions across resets
             safe_email_name = student_name.lower().replace(' ', '.')
             email = f"{sem['prefix'].lower()}.{safe_email_name}@college.edu"
@@ -839,14 +842,14 @@ def _seed_teacher_schedules():
 
     # Define the schedule templates
     schedule_data = []
-    
+
     # Add the requested schedule for teacher1 on all weekdays so it always shows "today"
     # 9:00 - 9:50 | Operating Systems | CSE-A | Room 201
     # 10:00 - 10:50 | Computer Networks | CSE-A | Room 201
     # 11:10 - 12:00 | Python Lab | CSE-A | Lab 3
     # 1:30 - 2:20 | Cyber Security | CSE-B | Room 305
     # 2:30 - 3:20 | Database Systems | CSE-B | Room 305
-    
+
     for day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']:
         schedule_data.extend([
             (day, 'teacher1@school.com', 'Operating Systems', '09:00 AM', '09:50 AM', 'Room 201', 'CSE-A'),
