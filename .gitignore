@@ -67,3 +67,5 @@ backend/fix_app.py
 
 # ── Archive (empty dev directory) ─────────────────────────────────
 archive/
+
+PIL/
