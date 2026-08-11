@@ -510,28 +510,33 @@ window.handleLogin = handleLogin;
 // DASHBOARD SHARED
 // ════════════════════════════════════════════════════════════════
 
-/** Toggle sidebar on mobile/tablet with overlay backdrop. */
+/** Toggle sidebar on mobile/tablet with overlay backdrop and body scroll lock. */
 function toggleSidebar() {
     const sidebar = document.getElementById('sidebar');
     const overlay = document.getElementById('sidebar-overlay');
     if (sidebar) {
-        sidebar.classList.toggle('open');
+        const isOpen = sidebar.classList.toggle('open');
         if (overlay) {
-            overlay.classList.toggle('active', sidebar.classList.contains('open'));
+            overlay.classList.toggle('active', isOpen);
+        }
+        if (window.innerWidth <= 1024) {
+            document.body.style.overflow = isOpen ? 'hidden' : '';
         }
     }
 }
 
-/** Close sidebar (used by overlay click and nav item click on mobile). */
+/** Close sidebar (used by overlay click, swipe, and nav item click on mobile/tablet). */
 function closeSidebar() {
     const sidebar = document.getElementById('sidebar');
     const overlay = document.getElementById('sidebar-overlay');
     if (sidebar) sidebar.classList.remove('open');
     if (overlay) overlay.classList.remove('active');
+    document.body.style.overflow = '';
 }
 
-/* Auto-close sidebar when a nav item is clicked on mobile */
+/** Initialize mobile/tablet responsive interaction enhancements. */
 document.addEventListener('DOMContentLoaded', function() {
+    // Auto-close sidebar when a nav item is clicked on mobile/tablet
     document.querySelectorAll('.nav-item').forEach(function(item) {
         item.addEventListener('click', function() {
             if (window.innerWidth <= 1024) {
@@ -539,10 +544,76 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     });
+
+    // Close sidebar when clicking backdrop overlay
+    const overlay = document.getElementById('sidebar-overlay');
+    if (overlay) {
+        overlay.addEventListener('click', closeSidebar);
+    }
+
+    // Touch swipe gestures for mobile sidebar drawer
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    document.addEventListener('touchstart', function(e) {
+        if (e.touches && e.touches.length === 1) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }
+    }, { passive: true });
+
+    document.addEventListener('touchend', function(e) {
+        if (!e.changedTouches || e.changedTouches.length === 0) return;
+        const touchEndX = e.changedTouches[0].clientX;
+        const touchEndY = e.changedTouches[0].clientY;
+        const deltaX = touchEndX - touchStartX;
+        const deltaY = touchEndY - touchStartY;
+
+        // Horizontal swipe gesture check (only when horizontal movement > vertical movement)
+        if (Math.abs(deltaX) > 60 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
+            const sidebar = document.getElementById('sidebar');
+            const isOpen = sidebar && sidebar.classList.contains('open');
+
+            // Swipe right from left screen edge (< 40px) opens sidebar
+            if (!isOpen && touchStartX < 40 && deltaX > 60 && window.innerWidth <= 1024) {
+                toggleSidebar();
+            }
+            // Swipe left anywhere closes open sidebar
+            else if (isOpen && deltaX < -60 && window.innerWidth <= 1024) {
+                closeSidebar();
+            }
+        }
+    }, { passive: true });
+
+    // Handle screen resize across tablet / desktop breakpoints
+    let resizeTimer;
+    window.addEventListener('resize', function() {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function() {
+            if (window.innerWidth > 1024) {
+                const sidebar = document.getElementById('sidebar');
+                const overlay = document.getElementById('sidebar-overlay');
+                if (sidebar) sidebar.classList.remove('open');
+                if (overlay) overlay.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+            // Resize any active charts
+            if (window.Chart) {
+                Object.values(Chart.instances || {}).forEach(function(instance) {
+                    if (instance && typeof instance.resize === 'function') {
+                        instance.resize();
+                    }
+                });
+            }
+        }, 150);
+    });
 });
 
 /** Show a specific content section. */
 function showSection(name) {
+    if (window.innerWidth <= 1024) {
+        closeSidebar();
+    }
     document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
     document.querySelectorAll('.page-section').forEach(s => s.style.display = 'none');
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));

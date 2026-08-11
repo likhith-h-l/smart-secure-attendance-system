@@ -4,7 +4,7 @@ import os
 # Add backend directory to the path so we can import from it
 base_dir = os.path.dirname(os.path.abspath(__file__))
 backend_dir = os.path.join(base_dir, 'backend')
-sys.path.append(backend_dir)
+sys.path.insert(0, backend_dir)
 
 from app import create_app, _seed_academic_structure
 from models import db, User, Student, Attendance, StudentNotifRead, TeacherShortageWarning, AttendanceChangeRequest, AttendanceAuditLog

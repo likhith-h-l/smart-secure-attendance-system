@@ -7,7 +7,7 @@ import os
 import pytest
 
 # Ensure the backend directory is on the path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'backend'))
 
 from utils.normalization import TextNormalizer, FUZZY_MATCH_THRESHOLD
 

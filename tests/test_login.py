@@ -3,7 +3,7 @@ import sys
 import pytest
 
 # Ensure backend directory is in path
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'backend')))
 
 from app import create_app, seed_demo_data
 from database import db

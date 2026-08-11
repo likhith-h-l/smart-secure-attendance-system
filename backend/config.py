@@ -9,25 +9,42 @@ class Config:
         'SECRET_KEY', 'change-this-in-production-secret-key'
     )
     
-    # Database configuration — defaults to database/database.db inside backend
+    # Database configuration — handles writable /tmp for AppSail container environments
     _raw_db_url = os.environ.get('DATABASE_URL')
     if _raw_db_url:
-        # Normalize postgres:// to postgresql:// for SQLAlchemy 1.4+ / 2.0+
         if _raw_db_url.startswith('postgres://'):
             _raw_db_url = _raw_db_url.replace('postgres://', 'postgresql://', 1)
         SQLALCHEMY_DATABASE_URI = _raw_db_url
     else:
-        SQLALCHEMY_DATABASE_URI = f'sqlite:///{os.path.join(BASE_DIR, "database", "database.db")}'
+        _local_db_path = os.path.join(BASE_DIR, "database", "database.db")
+        # In cloud containers (AppSail/Lambda), /tmp is the guaranteed writable storage
+        if os.path.exists('/tmp') and (not os.access(os.path.dirname(_local_db_path), os.W_OK) or os.environ.get('X_ZOHO_CATALYST_LISTEN_PORT')):
+            import shutil
+            _tmp_db_path = '/tmp/database.db'
+            if not os.path.exists(_tmp_db_path) and os.path.exists(_local_db_path):
+                try:
+                    shutil.copy2(_local_db_path, _tmp_db_path)
+                except Exception:
+                    pass
+            SQLALCHEMY_DATABASE_URI = f'sqlite:///{_tmp_db_path}'
+        else:
+            SQLALCHEMY_DATABASE_URI = f'sqlite:///{_local_db_path}'
         
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        'connect_args': {'check_same_thread': False, 'timeout': 30},
+        'pool_pre_ping': True
+    }
     
     DEBUG = os.environ.get('FLASK_DEBUG', 'false').lower() == 'true'
+
     
-    # Upload Folder
-    UPLOAD_FOLDER = os.environ.get(
-        'UPLOAD_FOLDER',
-        os.path.join(BASE_DIR, 'uploads')
-    )
+    # Upload Folder — handles writable /tmp in containers
+    if os.path.exists('/tmp') and (not os.access(BASE_DIR, os.W_OK) or os.environ.get('X_ZOHO_CATALYST_LISTEN_PORT')):
+        UPLOAD_FOLDER = os.environ.get('UPLOAD_FOLDER', '/tmp/uploads')
+    else:
+        UPLOAD_FOLDER = os.environ.get('UPLOAD_FOLDER', os.path.join(BASE_DIR, 'uploads'))
+
     
     # College Logo Path for Reports
     COLLEGE_LOGO_PATH = os.environ.get(
@@ -59,7 +76,8 @@ class Config:
         """Validates that production environment variables are properly set."""
         if cls.ENV == 'production':
             if not cls.SECRET_KEY or 'change-this' in cls.SECRET_KEY:
-                raise ValueError("SECURITY FAILURE: In production, SECRET_KEY must be set to a secure, unique random key.")
+                raise ValueError("SECRET_KEY is required and must be a secure random string in production.")
             if cls.SQLALCHEMY_DATABASE_URI.startswith('sqlite:'):
-                raise ValueError("DATABASE FAILURE: SQLite is not supported in production. Please provide a PostgreSQL DATABASE_URL.")
+                raise ValueError("SQLite is not allowed in production. DATABASE_URL must be set and use PostgreSQL.")
+
 

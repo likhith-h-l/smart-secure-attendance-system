@@ -4,10 +4,6 @@ services:
     env: python
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn --chdir backend "app:create_app()" --bind 0.0.0.0:$PORT --workers 2 --timeout 120
-    disk:
-      name: attendance-uploads
-      mountPath: /opt/render/project/src/backend/uploads
-      sizeGB: 1
     envVars:
       - key: FLASK_ENV
         value: production
@@ -16,7 +12,6 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: ALLOWED_ORIGINS
-        value: "*"
+        sync: false
       - key: UPLOAD_FOLDER
         value: /opt/render/project/src/backend/uploads
-

@@ -3927,7 +3927,11 @@ def restore_database_backup():
         import shutil
         import sqlite3
         
-        db_path = current_app.config.get('SQLALCHEMY_DATABASE_URI', '').replace('sqlite:///', '')
+        db_uri = current_app.config.get('SQLALCHEMY_DATABASE_URI', '')
+        if not db_uri.startswith('sqlite:'):
+            return jsonify({'success': False, 'message': 'Backup and restore are only supported for SQLite databases.'}), 400
+            
+        db_path = db_uri.replace('sqlite:///', '')
         if not db_path or not os.path.exists(db_path):
             return jsonify({'success': False, 'message': 'Active database not found'}), 400
 

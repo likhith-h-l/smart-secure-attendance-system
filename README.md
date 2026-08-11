@@ -113,8 +113,17 @@ This project is configured for deployment on [Render](https://render.com):
 3. Set environment variables in Render dashboard (see `.env.example`)
 4. Render uses `render.yaml` for build/start configuration automatically
 
-See [docs/INSTALLATION.md](docs/INSTALLATION.md) for detailed deployment instructions.
+## Default Credentials & Test Accounts
+
+| Role | Username / Email | Password | Details |
+| :--- | :--- | :--- | :--- |
+| **System Admin** | `admin@school.com` | `admin123` | Full administrator portal access |
+| **Teacher** | `teacher1@school.com` | `teacher123` | Attendance marking & student analytics |
+| **Student** | `4al25ic001` | `student123` | Student dashboard & personal records |
+
+> 📖 **Full Credentials Directory:** For the complete list of all 243 students across Semesters 1 to 8, see [STUDENT_CREDENTIALS.md](STUDENT_CREDENTIALS.md).
 
 ## License
 
 See [LICENSE](LICENSE) for details.
+

@@ -4,7 +4,7 @@ import pytest
 from datetime import date, datetime, timedelta
 
 # Ensure backend directory is in path
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'backend')))
 
 from app import create_app, seed_demo_data
 from config import Config
@@ -63,11 +63,11 @@ def test_production_config_guard():
         Config.SECRET_KEY = 'change-this-in-production-secret-key'
         Config.SQLALCHEMY_DATABASE_URI = 'sqlite:///test.db'
         
-        with pytest.raises(ValueError, match="SECURITY FAILURE"):
+        with pytest.raises(ValueError, match="SECRET_KEY is required"):
             Config.validate_production_config()
             
         Config.SECRET_KEY = 'a-very-secure-random-production-key-123'
-        with pytest.raises(ValueError, match="DATABASE FAILURE"):
+        with pytest.raises(ValueError, match="SQLite is not allowed in production"):
             Config.validate_production_config()
             
         Config.SQLALCHEMY_DATABASE_URI = 'postgresql://user:pass@localhost:5432/dbname'

@@ -226,6 +226,7 @@ def create_app(config_override=None):
 
     # ── Database Setup ────────────────────────────────────────────
     with app.app_context():
+<<<<<<< HEAD
         _migrate_db()
         db.create_all()
         
@@ -239,6 +240,18 @@ def create_app(config_override=None):
         
         if seed_demo:
             seed_demo_data()
+=======
+        try:
+            _migrate_db()
+            db.create_all()
+            # Seed demo data ONLY if database is empty
+            if app.config.get('ENV') == 'development' and not app.config.get('TESTING'):
+                from models import User
+                if User.query.first() is None:
+                    seed_demo_data()
+        except Exception as e:
+            print(f"[DB INIT] Database initialization notice: {e}")
+>>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
 
     return app
 
@@ -248,10 +261,13 @@ def _migrate_db():
     try:
         from sqlalchemy import text, inspect
         inspector = inspect(db.engine)
+<<<<<<< HEAD
         
         # Determine the appropriate datetime type based on dialect
         dt_type = 'TIMESTAMP' if db.engine.dialect.name == 'postgresql' else 'DATETIME'
         
+=======
+>>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
         with db.engine.connect() as conn:
             # ── Users table migrations ───────────────────────────────
             if inspector.has_table('users'):
@@ -264,7 +280,10 @@ def _migrate_db():
                     conn.execute(text('ALTER TABLE users ADD COLUMN last_ip VARCHAR(50)'))
                 conn.commit()
 
+<<<<<<< HEAD
             # ── Attendance table migrations ──────────────────────────
+=======
+>>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
             if inspector.has_table('attendance'):
                 columns = [col['name'] for col in inspector.get_columns('attendance')]
                 if 'proof_status' not in columns:
@@ -278,11 +297,19 @@ def _migrate_db():
                 if 'rejection_comment' not in columns:
                     conn.execute(text('ALTER TABLE attendance ADD COLUMN rejection_comment VARCHAR(500)'))
                     conn.execute(text('ALTER TABLE attendance ADD COLUMN rejected_by INTEGER REFERENCES users(id)'))
+<<<<<<< HEAD
                     conn.execute(text(f'ALTER TABLE attendance ADD COLUMN rejected_at {dt_type}'))
                     conn.commit()
                     print('[OK] Migrated: added rejection fields')
                 if 'proof_uploaded_at' not in columns:
                     conn.execute(text(f'ALTER TABLE attendance ADD COLUMN proof_uploaded_at {dt_type}'))
+=======
+                    conn.execute(text('ALTER TABLE attendance ADD COLUMN rejected_at DATETIME'))
+                    conn.commit()
+                    print('[OK] Migrated: added rejection fields')
+                if 'proof_uploaded_at' not in columns:
+                    conn.execute(text('ALTER TABLE attendance ADD COLUMN proof_uploaded_at DATETIME'))
+>>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
                     print('[OK] Migrated: added proof_uploaded_at column')
                 
                 # --- New columns for Architecture Update ---
@@ -305,7 +332,11 @@ def _migrate_db():
                     conn.execute(text("ALTER TABLE attendance ADD COLUMN period_name VARCHAR(50)"))
                     print('[OK] Migrated: added period_name column to attendance')
                 if 'updated_at' not in columns:
+<<<<<<< HEAD
                     conn.execute(text(f'ALTER TABLE attendance ADD COLUMN updated_at {dt_type}'))
+=======
+                    conn.execute(text('ALTER TABLE attendance ADD COLUMN updated_at DATETIME'))
+>>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
                     print('[OK] Migrated: added updated_at column to attendance')
                 if 'additional_reason' not in columns:
                     conn.execute(text('ALTER TABLE attendance ADD COLUMN additional_reason VARCHAR(255)'))
@@ -316,7 +347,11 @@ def _migrate_db():
                     conn.commit()
                     print('[OK] Migrated: added attendance_component column to attendance')
 
+<<<<<<< HEAD
             # ── Students table migrations ──────────────────────────────
+=======
+            # ── Students: add semester, section, parent_email, and mentor_email columns ──────────────
+>>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
             if inspector.has_table('students'):
                 student_cols = [col['name'] for col in inspector.get_columns('students')]
                 if 'semester' not in student_cols:
@@ -336,7 +371,11 @@ def _migrate_db():
                     conn.commit()
                     print('[OK] Migrated: added mentor_email column to students')
 
+<<<<<<< HEAD
             # ── Subjects table migrations ──────────────────────────────
+=======
+            # ── Subjects: add subject_type and semester columns ─────────
+>>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
             if inspector.has_table('subjects'):
                 subject_cols = [col['name'] for col in inspector.get_columns('subjects')]
                 if 'subject_type' not in subject_cols:
@@ -356,7 +395,11 @@ def _migrate_db():
                     conn.commit()
                     print('[OK] Migrated: added lab_weight column to subjects')
 
+<<<<<<< HEAD
             # ── Teacher Shortage Warnings ─────────────────────────────
+=======
+            # Check teacher_shortage_warnings table
+>>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
             if inspector.has_table('teacher_shortage_warnings'):
                 columns = [col['name'] for col in inspector.get_columns('teacher_shortage_warnings')]
                 if 'last_viewed_at' not in columns:
@@ -364,7 +407,11 @@ def _migrate_db():
                     conn.commit()
                     print('[OK] Migrated: added last_viewed_at column')
 
+<<<<<<< HEAD
             # ── Attendance Change Requests ────────────────────────────
+=======
+            # Check attendance_change_requests table for teacher_comment
+>>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
             if inspector.has_table('attendance_change_requests'):
                 columns = [col['name'] for col in inspector.get_columns('attendance_change_requests')]
                 if 'teacher_comment' not in columns:
@@ -372,7 +419,11 @@ def _migrate_db():
                     conn.commit()
                     print('[OK] Migrated: added teacher_comment column to attendance_change_requests')
 
+<<<<<<< HEAD
             # ── Notifications ──────────────────────────────────────────
+=======
+            # Check notifications table for missing columns
+>>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
             if inspector.has_table('notifications'):
                 notification_cols = [col['name'] for col in inspector.get_columns('notifications')]
                 if 'category' not in notification_cols:
@@ -398,7 +449,11 @@ def _migrate_db():
                     print('[OK] Migrated: added role column to notifications')
                 conn.commit()
 
+<<<<<<< HEAD
             # ── Student Notification Preferences ───────────────────────
+=======
+            # Auto-migrate student_notification_preferences columns
+>>>>>>> 8421031 (Deploy latest Smart Secure Attendance System)
             if inspector.has_table('student_notification_preferences'):
                 pref_cols = [col['name'] for col in inspector.get_columns('student_notification_preferences')]
                 if 'enabled' not in pref_cols:
