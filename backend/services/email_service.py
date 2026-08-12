@@ -31,6 +31,9 @@ from datetime import datetime
 # ─── Configuration helpers ────────────────────────────────────────
 def _get_config():
     return {
+        'provider': os.environ.get('EMAIL_PROVIDER', '').lower(),
+        'resend_api_key': os.environ.get('RESEND_API_KEY', ''),
+        'resend_from': os.environ.get('RESEND_FROM_EMAIL', ''),
         'server':   os.environ.get('MAIL_SERVER', ''),
         'port':     int(os.environ.get('MAIL_PORT', 587)),
         'user':     os.environ.get('MAIL_USERNAME', ''),
@@ -40,9 +43,25 @@ def _get_config():
     }
 
 
+def _resolve_provider(cfg):
+    """Determine which provider to use based on config rules."""
+    if cfg['provider'] in ['resend', 'smtp']:
+        return cfg['provider']
+    if cfg['resend_api_key']:
+        return 'resend'
+    return 'smtp'
+
+
 def _is_configured():
     cfg = _get_config()
-    return bool(cfg['server'] and cfg['user'] and cfg['password'] and cfg['enabled'])
+    if not cfg['enabled']:
+        return False
+
+    provider = _resolve_provider(cfg)
+    if provider == 'resend':
+        return bool(cfg['resend_api_key'] and cfg['resend_from'])
+    else:
+        return bool(cfg['server'] and cfg['user'] and cfg['password'])
 
 
 # ─── Core SMTP sender ────────────────────────────────────────────
@@ -69,49 +88,72 @@ def send_email(to_emails, subject, body_html, attachment_bytes=None, attachment_
     cfg = _get_config()
 
     if not _is_configured():
-        print(f"[Email SIMULATION] Notice: No SMTP server configured. Simulated sending to {to_emails}: {subject}")
+        print(f"[Email SIMULATION] Notice: No valid email provider configured. Simulated sending to {to_emails}: {subject}")
         env = os.environ.get('FLASK_ENV', os.environ.get('ENV', 'development')).lower()
         if env != 'production':
             return True
         return False  # caller logs as 'skipped' / fails in production if unconfigured
 
+    provider = _resolve_provider(cfg)
+
     try:
-        msg = MIMEMultipart('alternative')
-        msg['Subject'] = subject
-        msg['From']    = cfg['from']
-        msg['To']      = ', '.join(to_emails)
+        if provider == 'resend':
+            import resend
+            import base64
+            resend.api_key = cfg['resend_api_key']
 
-        # Plain text fallback
-        plain_text = body_html.replace('<br>', '\n').replace('</p>', '\n\n')
-        import re
-        plain_text = re.sub(r'<[^>]+>', '', plain_text)
-        msg.attach(MIMEText(plain_text, 'plain'))
-        msg.attach(MIMEText(body_html, 'html'))
+            params = {
+                "from": cfg['resend_from'],
+                "to": to_emails,
+                "subject": subject,
+                "html": body_html
+            }
 
-        if attachment_bytes and attachment_name:
-            part = MIMEBase('application', 'octet-stream')
-            part.set_payload(attachment_bytes)
-            encoders.encode_base64(part)
-            part.add_header('Content-Disposition', f'attachment; filename="{attachment_name}"')
-            msg.attach(part)
+            if attachment_bytes and attachment_name:
+                b64 = base64.b64encode(attachment_bytes).decode('utf-8')
+                params["attachments"] = [{"filename": attachment_name, "content": b64}]
 
-        if cfg['port'] == 465:
-            with smtplib.SMTP_SSL(cfg['server'], cfg['port'], timeout=15) as server:
-                server.login(cfg['user'], cfg['password'])
-                server.sendmail(cfg['from'], to_emails, msg.as_string())
+            response = resend.Emails.send(params)
+            msg_id = getattr(response, 'id', None) or (response.get('id') if isinstance(response, dict) else 'Unknown')
+            print(f"[Email] ✅ Sent '{subject}' to {to_emails} via Resend (ID: {msg_id})")
+            return True
+
         else:
-            with smtplib.SMTP(cfg['server'], cfg['port'], timeout=15) as server:
-                server.ehlo()
-                server.starttls()
-                server.login(cfg['user'], cfg['password'])
-                server.sendmail(cfg['from'], to_emails, msg.as_string())
+            msg = MIMEMultipart('alternative')
+            msg['Subject'] = subject
+            msg['From']    = cfg['from']
+            msg['To']      = ', '.join(to_emails)
 
-        print(f"[Email] ✅ Sent '{subject}' to {to_emails}")
-        return True
+            # Plain text fallback
+            plain_text = body_html.replace('<br>', '\n').replace('</p>', '\n\n')
+            import re
+            plain_text = re.sub(r'<[^>]+>', '', plain_text)
+            msg.attach(MIMEText(plain_text, 'plain'))
+            msg.attach(MIMEText(body_html, 'html'))
+
+            if attachment_bytes and attachment_name:
+                part = MIMEBase('application', 'octet-stream')
+                part.set_payload(attachment_bytes)
+                encoders.encode_base64(part)
+                part.add_header('Content-Disposition', f'attachment; filename="{attachment_name}"')
+                msg.attach(part)
+
+            if cfg['port'] == 465:
+                with smtplib.SMTP_SSL(cfg['server'], cfg['port'], timeout=15) as server:
+                    server.login(cfg['user'], cfg['password'])
+                    server.sendmail(cfg['from'], to_emails, msg.as_string())
+            else:
+                with smtplib.SMTP(cfg['server'], cfg['port'], timeout=15) as server:
+                    server.ehlo()
+                    server.starttls()
+                    server.login(cfg['user'], cfg['password'])
+                    server.sendmail(cfg['from'], to_emails, msg.as_string())
+
+            print(f"[Email] ✅ Sent '{subject}' to {to_emails} via SMTP")
+            return True
 
     except Exception as exc:
-        print(f"[Email] ❌ Failed to send '{subject}': {exc}")
-        traceback.print_exc()
+        print(f"[Email] ❌ Failed to send '{subject}' via {provider}: {str(exc)}")
         return False
 
 
